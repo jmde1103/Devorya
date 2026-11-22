@@ -5941,6 +5941,8 @@ MonoBehaviour:
   itemConfirmIntensity: 1
   boardManager: {fileID: 1009230094}
   pieceManager: {fileID: 1157817762}
+  defenseShieldPrefab: {fileID: 386319113596936958, guid: 33967be4caaeb6749b98de4b2ab5f2d5, type: 3}
+  defenseShieldLocalOffset: {x: 0, y: 0, z: 0}
   battleSkillManager: {fileID: 19103682}
   uniqueSkillDatabase: {fileID: 11400000, guid: 6753e075e2032a14a9ddf77741a0e3bb, type: 2}
   battleItemManager: {fileID: 500334404}
@@ -34359,7 +34361,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 2.8125
+  orthographic size: 3.953125
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -159033,9 +159035,9 @@ MonoBehaviour:
     inset: {x: 0, y: 24}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.4502604, y: 0.93634254}
+    authoredCenter: {x: 0.4502604, y: 0.9361944}
     contentBounds:
-      m_Center: {x: 59.499985, y: 0, z: 0}
+      m_Center: {x: 59.499985, y: 0.00004196167, z: 0}
       m_Extent: {x: 171.5, y: 60.000008, z: 0}
     originalScale: {x: 0.79999995, y: 0.79999995, z: 1}
   - target: {fileID: 670389589}
@@ -159043,127 +159045,127 @@ MonoBehaviour:
     inset: {x: 24, y: 24}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.86838114, y: 0.10763889}
+    authoredCenter: {x: 0.86838114, y: 0.10777216}
     contentBounds:
-      m_Center: {x: 0.00005340576, y: -0.0000076293945, z: 0}
-      m_Extent: {x: 100, y: 99.99997, z: 0}
+      m_Center: {x: 0.000015258789, y: 0.0000076293945, z: 0}
+      m_Extent: {x: 99.99996, y: 99.999985, z: 0}
     originalScale: {x: 0.83333325, y: 0.83333325, z: 1}
   - target: {fileID: 646759644}
     anchor: {x: 0, y: 1}
     inset: {x: 41.250122, y: 203.12494}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.06488714, y: 0.7878087}
+    authoredCenter: {x: 0.06488717, y: 0.7877109}
     contentBounds:
-      m_Center: {x: -0.000038146973, y: 0.000036239624, z: 0}
-      m_Extent: {x: 79.99999, y: 25.000013, z: 0}
+      m_Center: {x: 0, y: -0.000009536743, z: 0}
+      m_Extent: {x: 79.999954, y: 25.000023, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 1169879148}
     anchor: {x: 0, y: 1}
     inset: {x: 230.83344, y: 203.12494}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.16362852, y: 0.7878087}
+    authoredCenter: {x: 0.16362855, y: 0.7877109}
     contentBounds:
-      m_Center: {x: 0.000015258789, y: 0.000036239624, z: 0}
-      m_Extent: {x: 79.99997, y: 25.000013, z: 0}
+      m_Center: {x: 0.000061035156, y: -0.000009536743, z: 0}
+      m_Extent: {x: 79.99994, y: 25.000023, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 287602614}
     anchor: {x: 0.5, y: 1}
     inset: {x: -456.24997, y: 203.12494}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.26236978, y: 0.7878087}
+    authoredCenter: {x: 0.2623698, y: 0.7877109}
     contentBounds:
-      m_Center: {x: -0.000038146973, y: 0.000036239624, z: 0}
-      m_Extent: {x: 79.99999, y: 25.000013, z: 0}
+      m_Center: {x: -0.000015258789, y: -0.000009536743, z: 0}
+      m_Extent: {x: 80.000015, y: 25.000023, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 993747599}
     anchor: {x: 0, y: 0.5}
     inset: {x: 41.250122, y: 240}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.06488714, y: 0.72222227}
+    authoredCenter: {x: 0.06488717, y: 0.72214675}
     contentBounds:
-      m_Center: {x: -0.000038146973, y: 0.000019073486, z: 0}
-      m_Extent: {x: 79.99999, y: 25.000013, z: 0}
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 79.999954, y: 24.999994, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 1897976745}
     anchor: {x: 1, y: 0.5}
     inset: {x: 24, y: 0}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.95638025, y: 0.5243055}
+    authoredCenter: {x: 0.9563802, y: 0.5242973}
     contentBounds:
-      m_Center: {x: 0.000076293945, y: -0.000015258789, z: 0}
-      m_Extent: {x: 100.00005, y: 99.999985, z: 0}
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 99.99998, y: 100, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 1275822945}
     anchor: {x: 1, y: 0}
     inset: {x: 24, y: 260}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.9364964, y: 0.20220868}
+    authoredCenter: {x: 0.93649626, y: 0.20230983}
     contentBounds:
-      m_Center: {x: 17.550041, y: -29.950027, z: 0}
-      m_Extent: {x: 117.55002, y: 130.95, z: 0}
+      m_Center: {x: 17.549965, y: -29.950012, z: 0}
+      m_Extent: {x: 117.55002, y: 130.95001, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 1454506791}
     anchor: {x: 0, y: 0}
     inset: {x: 24, y: 24}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.16631511, y: 0.16840272}
+    authoredCenter: {x: 0.16631511, y: 0.1685154}
     contentBounds:
-      m_Center: {x: 32.860016, y: 27.49997, z: 0}
-      m_Extent: {x: 232.86002, y: 127.50003, z: 0}
+      m_Center: {x: 32.860016, y: 27.5, z: 0}
+      m_Extent: {x: 232.86002, y: 127.5, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 1136322010}
     anchor: {x: 1, y: 1}
     inset: {x: 24, y: 24}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.80067307, y: 0.84236115}
+    authoredCenter: {x: 0.800673, y: 0.8422448}
     contentBounds:
-      m_Center: {x: 81.266235, y: -28.199997, z: 4.5}
-      m_Extent: {x: 281.7038, y: 128.19998, z: 4.5}
+      m_Center: {x: 81.266235, y: -28.199997, z: 4.499974}
+      m_Extent: {x: 281.7038, y: 128.2, z: 4.499974}
     originalScale: {x: -1, y: 1, z: 1}
   - target: {fileID: 927991179}
     anchor: {x: 0.5, y: 0.5}
     inset: {x: 0, y: 160}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.12836374, y: 0.8842593}
+    authoredCenter: {x: 0.12836377, y: 0.88412875}
     contentBounds:
-      m_Center: {x: 0.000030517578, y: 0, z: 0}
-      m_Extent: {x: 275, y: 75, z: 0}
+      m_Center: {x: 0.000030517578, y: -0.000015258789, z: 0}
+      m_Extent: {x: 275, y: 74.999985, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 395887467}
     anchor: {x: 0.5, y: 0}
     inset: {x: 0, y: 24}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.50390625, y: 0.07735341}
+    authoredCenter: {x: 0.50390625, y: 0.07749702}
     contentBounds:
-      m_Center: {x: 0, y: 13.000011, z: 0}
-      m_Extent: {x: 281.25, y: 45, z: 0}
+      m_Center: {x: 0, y: 13.000067, z: 0}
+      m_Extent: {x: 281.25, y: 45.00002, z: 0}
     originalScale: {x: 0.8333333, y: 0.8333333, z: 1}
   - target: {fileID: 1727565522}
     anchor: {x: 0.5, y: 1}
     inset: {x: 0, y: 120}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.07283846, y: 0.47312498}
+    authoredCenter: {x: 0.07283853, y: 0.47313413}
     contentBounds:
-      m_Center: {x: -58.100033, y: 80.64999, z: 0}
-      m_Extent: {x: 51.19997, y: 87.85, z: 0}
+      m_Center: {x: -58.09999, y: 80.64999, z: 0}
+      m_Extent: {x: 51.199966, y: 87.84999, z: 0}
     originalScale: {x: 1.5000001, y: 1.5000001, z: 1}
   - target: {fileID: 337650155}
     anchor: {x: 0.5, y: 0.5}
     inset: {x: 0, y: 0}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.5002604, y: 0.48420566}
+    authoredCenter: {x: 0.5002604, y: 0.484211}
     contentBounds:
       m_Center: {x: 0, y: 0, z: 0}
       m_Extent: {x: 249.99997, y: 249.99997, z: 0}
@@ -159173,59 +159175,59 @@ MonoBehaviour:
     inset: {x: 0, y: 180}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.50000006, y: 0.2627315}
+    authoredCenter: {x: 0.50000006, y: 0.26281208}
     contentBounds:
-      m_Center: {x: -0.000030517578, y: -0.0000076293945, z: 0}
-      m_Extent: {x: 299.99997, y: 74.999985, z: 0}
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 299.99997, y: 74.99999, z: 0}
     originalScale: {x: 1.2, y: 1.2, z: 1}
   - target: {fileID: 873098532}
     anchor: {x: 0.5, y: 0}
     inset: {x: 0, y: 180}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.5, y: 0.28578705}
+    authoredCenter: {x: 0.5, y: 0.2858598}
     contentBounds:
-      m_Center: {x: 0, y: 0, z: 0}
-      m_Extent: {x: 553.125, y: 95.3125, z: 0}
+      m_Center: {x: 0, y: 0.0000076293945, z: 0}
+      m_Extent: {x: 553.125, y: 95.31251, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 72671837}
     anchor: {x: 0.5, y: 1}
     inset: {x: -386.8, y: 73.69995}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.29854164, y: 0.91425925}
+    authoredCenter: {x: 0.29854167, y: 0.9141186}
     contentBounds:
-      m_Center: {x: -0.000030517578, y: 0, z: 0}
-      m_Extent: {x: 80, y: 18.899963, z: 0}
+      m_Center: {x: 0, y: 0.000030517578, z: 0}
+      m_Extent: {x: 80, y: 18.899994, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 1101380429}
     anchor: {x: 0, y: 1}
     inset: {x: 24, y: 24.099976}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.03328641, y: 0.95950925}
+    authoredCenter: {x: 0.033286445, y: 0.95935315}
     contentBounds:
-      m_Center: {x: -0.000030517578, y: 0.000015258789, z: 0}
-      m_Extent: {x: 49.99997, y: 19.635025, z: 0}
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 50, y: 19.63498, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 865496099}
     anchor: {x: 0.5, y: 1}
     inset: {x: -386.8, y: 130.09998}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.29854164, y: 0.86203706}
+    authoredCenter: {x: 0.29854167, y: 0.8619141}
     contentBounds:
-      m_Center: {x: -0.000030517578, y: 0.000015258789, z: 0}
-      m_Extent: {x: 80, y: 18.899979, z: 0}
+      m_Center: {x: 0, y: 0.000030517578, z: 0}
+      m_Extent: {x: 80, y: 18.899994, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 271587863}
     anchor: {x: 0.5, y: 1}
     inset: {x: -36.300003, y: 129.59998}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.48109373, y: 0.86249995}
+    authoredCenter: {x: 0.48109376, y: 0.8623768}
     contentBounds:
-      m_Center: {x: 0, y: 0, z: 0}
+      m_Center: {x: 0, y: -0.000030517578, z: 0}
       m_Extent: {x: 80, y: 18.899994, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 626203127}
@@ -159233,40 +159235,40 @@ MonoBehaviour:
     inset: {x: -212.4, y: 129.59998}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.389375, y: 0.86249995}
+    authoredCenter: {x: 0.389375, y: 0.86237687}
     contentBounds:
-      m_Center: {x: -0.0000076293945, y: -0.000030517578, z: 0}
-      m_Extent: {x: 79.99999, y: 18.899994, z: 0}
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 80, y: 18.899994, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 711201845}
     anchor: {x: 0, y: 1}
     inset: {x: 24, y: 100}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.108333334, y: 0.8185186}
+    authoredCenter: {x: 0.108333334, y: 0.81841034}
     contentBounds:
-      m_Center: {x: -0.000030517578, y: 0.000045776367, z: 0}
-      m_Extent: {x: 182.81253, y: 182.81253, z: 0}
+      m_Center: {x: 0, y: 0.000015258789, z: 0}
+      m_Extent: {x: 182.8125, y: 182.8125, z: 0}
     originalScale: {x: 1, y: 1, z: 1}
   - target: {fileID: 2081978989}
     anchor: {x: 0, y: 1}
     inset: {x: 520, y: 24}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.25006506, y: 0.92851853}
+    authoredCenter: {x: 0.25006506, y: 0.928373}
     contentBounds:
       m_Center: {x: -375.75006, y: 426, z: 0}
-      m_Extent: {x: 119.74997, y: 39.375, z: 0}
+      m_Extent: {x: 119.75, y: 39.375, z: 0}
     originalScale: {x: 0.90000004, y: 0.90000004, z: 1}
   - target: {fileID: 677187152}
     anchor: {x: 0.5, y: 0.5}
     inset: {x: 24, y: 24}
     relativeTo: {fileID: 0}
     relativeOffset: {x: 0, y: 0}
-    authoredCenter: {x: 0.5666406, y: 0.93518513}
+    authoredCenter: {x: 0.5666406, y: 0.9350374}
     contentBounds:
       m_Center: {x: 64.19998, y: 0.000019073486, z: 0}
-      m_Extent: {x: 166.79999, y: 37.999977, z: 0}
+      m_Extent: {x: 166.79999, y: 38.000015, z: 0}
     originalScale: {x: 0.79999995, y: 0.79999995, z: 1}
   followScenePlacement: 1
 --- !u!1 &1561187185

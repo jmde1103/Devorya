@@ -45,7 +45,7 @@ MonoBehaviour:
     showMarker: 1
     markerDisplayType: 0
     markerPositionOffset: {x: 0, y: 0}
-    spawnPieceData: {fileID: 11400000, guid: 63da720c935f9764d81d14ee40e55b5f, type: 2}
+    spawnPieceData: {fileID: 11400000, guid: 0220a97f1deaf484eacb643035eacde8, type: 2}
     spawnPieceTeam: 1
     spawnPosition: {x: 2, y: 3}
     spawnOverride:
@@ -225,14 +225,14 @@ MonoBehaviour:
     showMarker: 1
     markerDisplayType: 0
     markerPositionOffset: {x: 0, y: 0}
-    spawnPieceData: {fileID: 11400000, guid: 3e60c852b80e17c4db326e5e97b85bdb, type: 2}
+    spawnPieceData: {fileID: 11400000, guid: 6ff441806ed07dc4b8e4fed0add136e7, type: 2}
     spawnPieceTeam: 0
     spawnPosition: {x: 2, y: 0}
     spawnOverride:
       overrideCanMove: 0
       canMove: 1
-      overrideUniqueSkill: 0
-      uniqueSkill: 0
+      overrideUniqueSkill: 1
+      uniqueSkill: 9
       overrideGeneralSkills: 0
       generalSkills: 
       useAbsorbedPlayerVisual: 0
@@ -315,7 +315,7 @@ MonoBehaviour:
     showMarker: 1
     markerDisplayType: 0
     markerPositionOffset: {x: 0, y: 0}
-    spawnPieceData: {fileID: 11400000, guid: a450123fb22e0a742a57cb8300707e0c, type: 2}
+    spawnPieceData: {fileID: 11400000, guid: 0220a97f1deaf484eacb643035eacde8, type: 2}
     spawnPieceTeam: 0
     spawnPosition: {x: 4, y: 1}
     spawnOverride:

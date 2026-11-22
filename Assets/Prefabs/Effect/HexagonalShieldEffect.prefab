@@ -116,8 +116,8 @@ Transform:
   m_GameObject: {fileID: 652313793472732246}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 10, z: 0}
+  m_LocalScale: {x: 0.4, y: 0.4, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 652551150095623261}
@@ -139,16 +139,16 @@ MonoBehaviour:
   shieldColor: {r: 0.29, g: 0.67, b: 1, a: 1}
   highlightColor: {r: 0.72, g: 0.91, b: 1, a: 1}
   flashColor: {r: 1, g: 1, b: 1, a: 1}
-  shieldOpacity: 0.035
-  hexagonDensity: 1
-  edgeThickness: 0.075
-  glowIntensity: 0.25
+  shieldOpacity: 0.25
+  hexagonDensity: 2
+  edgeThickness: 0.4
+  glowIntensity: 0.5
   pixelArtMode: 1
   pixelSize: 2
-  spawnDuration: 0.45
+  spawnDuration: 0.8
   idleAnimationStrength: 0.025
-  hitFlashDuration: 0.2
-  shockwaveStrength: 1
+  hitFlashDuration: 0.5
+  shockwaveStrength: 2
   breakDuration: 0.5
   fragmentSpeed: 0.8
   playOnEnable: 1

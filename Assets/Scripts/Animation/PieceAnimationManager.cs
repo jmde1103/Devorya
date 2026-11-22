@@ -299,10 +299,12 @@ public partial class PieceAnimationManager : MonoBehaviour
     // → 충격 순간 onImpact 호출
     // → Down_Absorb가 완전히 끝날 때까지 대기
     public IEnumerator PlayPieceAttackMoveAnimation(
-        Piece piece,
-        Vector3 targetWorldPosition,
-        bool isAbsorbAction,
-        System.Action onImpact = null, System.Action onSlamStart = null)
+      Piece piece,
+      Vector3 targetWorldPosition,
+      bool isAbsorbAction,
+      System.Action onImpact = null,
+      System.Action onSlamStart = null,
+      System.Action onApproachStart = null)
     {
         // 공격할 기물이 없으면 종료
         if (piece == null)
@@ -349,12 +351,15 @@ public partial class PieceAnimationManager : MonoBehaviour
                 isRightDirection
             );
         }
-
         // 1단계:
         // 현재 위치에서 타겟 위쪽까지 포물선 이동
         Vector3 hoverTargetPosition =
             targetWorldPosition +
             Vector3.up * attackRiseHeight;
+
+        // <변경부분> 공격자가 공중으로 도약하기 시작할 때
+        // 방어막 생성 콜백을 실행한다.
+        onApproachStart?.Invoke();
 
         yield return MoveTransformArcRoutine(
             piece.transform,
@@ -528,7 +533,11 @@ public partial class PieceAnimationManager : MonoBehaviour
     }
     // <변경부분> Defense 성공 시 공격자가 내려찍기 도중 막히고,
     // 원래 위치에 도달하지 못한 앞쪽 지점에 떨어진 뒤 두 번 튀며 원위치로 복귀하는 연출
-    public IEnumerator PlayPieceBlockedAttackMoveAnimation(Piece piece, Vector3 targetWorldPosition)
+    public IEnumerator PlayPieceBlockedAttackMoveAnimation(
+        Piece piece,
+        Vector3 targetWorldPosition,
+        System.Action onApproachStart = null,
+        System.Action onBlockedImpact = null)
     {
         // 이동할 기물이 없으면 종료
         if (piece == null)
@@ -568,6 +577,11 @@ public partial class PieceAnimationManager : MonoBehaviour
 
         // 기존 공격과 동일하게 타겟 위쪽까지 포물선 이동
         Vector3 hoverTargetPosition = targetWorldPosition + Vector3.up * attackRiseHeight;
+
+        // <변경부분> 방어막 생성 콜백.
+        // 공격자가 공중으로 도약하기 시작하는 순간 실행한다.
+        onApproachStart?.Invoke();
+
         yield return MoveTransformArcRoutine(piece.transform, startPosition, hoverTargetPosition, attackMoveDuration, attackMoveArcHeight);
 
         // 기물이 중간에 제거되었으면 Sorting Order 복구 후 종료
@@ -626,6 +640,10 @@ public partial class PieceAnimationManager : MonoBehaviour
 
         // 방어 충격 피드백
         PlayAttackImpactFeedback();
+
+        // <변경부분> 기존 충격 피드백과 같은 순간에
+        // 방어막 반짝임 및 충격파 연출을 요청한다.
+        onBlockedImpact?.Invoke();
 
         // 기물이 중간에 제거되었으면 Sorting Order 복구 후 종료
         if (piece == null)

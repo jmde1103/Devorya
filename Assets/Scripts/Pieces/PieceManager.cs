@@ -2110,13 +2110,31 @@ public partial class PieceManager : MonoBehaviour
         );
     }
 
-    // <변경부분> 일반 공격/흡수 공격 여부와 충격 순간 실행할 콜백을
-    // PieceAnimationManager에 전달하는 실제 공격 연출 중계 함수
+    // <변경부분> 기존 4개 인수 호출 호환용 래퍼.
+    // 신규 도약 콜백을 사용하지 않으면 이전 공격 연출과 동일하다.
     public IEnumerator PlayPieceAttackMoveAnimation(
         Piece piece,
         Vector3 targetWorldPosition,
         bool isAbsorbAction,
         System.Action onImpact)
+    {
+        yield return PlayPieceAttackMoveAnimation(
+            piece,
+            targetWorldPosition,
+            isAbsorbAction,
+            onImpact,
+            null
+        );
+    }
+
+    // <변경부분> 도약 시작 및 충돌 순간 콜백을
+    // PieceAnimationManager에 전달하는 공격 연출 중계 함수.
+    public IEnumerator PlayPieceAttackMoveAnimation(
+        Piece piece,
+        Vector3 targetWorldPosition,
+        bool isAbsorbAction,
+        System.Action onImpact,
+        System.Action onApproachStart)
     {
         PieceAnimationManager animationManager =
             GetPieceAnimationManager();
@@ -2136,14 +2154,16 @@ public partial class PieceManager : MonoBehaviour
             yield break;
         }
 
-        // <변경부분> 흡수 공격 여부와 충격 콜백을
-        // 실제 공격 애니메이션 담당자에게 그대로 전달한다.
+        // <변경부분> 기존 onSlamStart 자리는 유지하고
+        // 마지막 인수에 신규 도약 시작 콜백을 전달한다.
         yield return
             animationManager.PlayPieceAttackMoveAnimation(
                 piece,
                 targetWorldPosition,
                 isAbsorbAction,
-                onImpact
+                onImpact,
+                null,
+                onApproachStart
             );
     }
 
@@ -2159,6 +2179,29 @@ public partial class PieceManager : MonoBehaviour
         }
 
         yield return animationManager.PlayPieceBlockedAttackMoveAnimation(piece, targetWorldPosition);
+    }
+
+    // <변경부분> 방어막 생성과 방어 충격 시점의 콜백을
+    // PieceAnimationManager에 전달하는 전용 중계 함수.
+    public IEnumerator PlayPieceBlockedAttackMoveAnimation(
+        Piece piece,
+        Vector3 targetWorldPosition,
+        System.Action onApproachStart,
+        System.Action onBlockedImpact)
+    {
+        PieceAnimationManager animationManager = GetPieceAnimationManager();
+
+        if (animationManager == null)
+        {
+            yield break;
+        }
+
+        yield return animationManager.PlayPieceBlockedAttackMoveAnimation(
+            piece,
+            targetWorldPosition,
+            onApproachStart,
+            onBlockedImpact
+        );
     }
 
     // <변경부분> 기존 외부 호출 호환용 래퍼
