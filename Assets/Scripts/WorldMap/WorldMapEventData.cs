@@ -42,11 +42,11 @@ public class WorldMapEventStep
     [Min(0)] public float waitDuration = .5f;
 }
 
-[CreateAssetMenu(fileName="월드맵_새 이벤트", menuName="Devorya/월드맵/이벤트 데이터")]
+[CreateAssetMenu(fileName = "월드맵_새 이벤트", menuName = "Devorya/World Map/World Map Event Data")]
 public class WorldMapEventData : ScriptableObject
 {
     [InspectorName("이벤트 이름")] public string eventName = "월드맵 이벤트";
-    [TextArea(2,5), InspectorName("작업 메모")] public string description;
+    [TextArea(2, 5), InspectorName("작업 메모")] public string description;
     [InspectorName("종료 시 조명 복원")] public bool restoreLightingOnComplete = true;
     [InspectorName("스텝 목록")] public List<WorldMapEventStep> steps = new List<WorldMapEventStep>();
 }

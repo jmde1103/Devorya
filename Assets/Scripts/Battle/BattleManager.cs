@@ -40,20 +40,10 @@ public partial class BattleManager : MonoBehaviour
     // 기물 매니저 참조
     [SerializeField] private PieceManager pieceManager;
 
-    [Header("Defense Shield Effect")]
-    // <변경부분> 방어 상태의 기물이 공격받을 때 표시할
-    // 공용 육각형 방어막 프리팹.
+    // <변경부분> 전투 이펙트의 생성, 위치, 정렬 및 재생은
+    // BattleEffectManager에서 관리한다.
     [SerializeField]
-    private HexagonalShieldEffect defenseShieldPrefab;
-
-    // <변경부분> 기물 중심을 기준으로 방어막 위치를 조정한다.
-    // 기존 기물의 Transform이나 PieceData는 변경하지 않는다.
-    [SerializeField]
-    private Vector3 defenseShieldLocalOffset = Vector3.zero;
-
-    // <변경부분> 방어막 원본 크기에 적용할 균일 배율.
-    // Inspector에서 기물 크기에 맞춰 조정할 수 있다.// <변경부분> 기존 흡수 공격의 이동, Absorb, Down_Absorb,
-    private float defenseShieldUniformScale = 1f;
+    private BattleEffectManager battleEffectManager;
 
     // <변경부분>
     // BattleScene의 초기 타일/기물 등장 연출 대기 상태.
@@ -417,227 +407,57 @@ public partial class BattleManager : MonoBehaviour
     }
 
     // =====================================================
-    // Defense Shield Effect
+    // Battle Effect Manager Forwarding
     // =====================================================
 
-    // <변경부분> 방어 상태의 기물 주변에
-    // 육각형 구체 방어막을 생성한다.
+    // <변경부분> 방어 성공 여부와 Defence 소모 판정은
+    // 기존 BattleManager의 전투 흐름에서 결정한다.
     //
-    // Piece Prefab 자체는 수정하지 않는다.
-    // 기물과 같은 부모 아래에 생성하므로
-    // 공격 이후 기물이 제거되어도 파편 연출을 유지할 수 있다.
-    private HexagonalShieldEffect CreateDefenseShield(
-        Piece defendedPiece)
-    {
-        if (defenseShieldPrefab == null ||
-            defendedPiece == null)
-        {
-            return null;
-        }
-
-        // <변경부분> 현재 실제로 표시 중인
-        // Spine 또는 Sprite Renderer를 찾는다.
-        Renderer pieceRenderer = null;
-
-        MeshRenderer[] meshRenderers =
-            defendedPiece.GetComponentsInChildren<MeshRenderer>(
-                true
-            );
-
-        for (int i = 0; i < meshRenderers.Length; i++)
-        {
-            MeshRenderer renderer = meshRenderers[i];
-
-            if (renderer != null &&
-                renderer.enabled &&
-                renderer.gameObject.activeInHierarchy)
-            {
-                pieceRenderer = renderer;
-                break;
-            }
-        }
-
-        if (pieceRenderer == null)
-        {
-            SpriteRenderer[] spriteRenderers =
-                defendedPiece.GetComponentsInChildren<SpriteRenderer>(
-                    true
-                );
-
-            for (int i = 0; i < spriteRenderers.Length; i++)
-            {
-                SpriteRenderer renderer = spriteRenderers[i];
-
-                if (renderer != null &&
-                    renderer.enabled &&
-                    renderer.gameObject.activeInHierarchy)
-                {
-                    pieceRenderer = renderer;
-                    break;
-                }
-            }
-        }
-
-        // <변경부분> 기물의 자식으로 만들지 않고
-        // 같은 부모 아래에 방어막을 생성한다.
-        HexagonalShieldEffect shield =
-            Instantiate(
-                defenseShieldPrefab,
-                defendedPiece.transform.parent
-            );
-
-        // <변경부분> 원본 프리팹의 크기를 기준으로
-        // 균일 배율만 적용한다.
-        shield.transform.localScale =
-            defenseShieldPrefab.transform.localScale *
-            defenseShieldUniformScale;
-
-        // <변경부분> 방어막 중심을
-        // 기물의 로컬 기준 위치로 맞춘다.
-        shield.transform.position =
-            defendedPiece.transform.TransformPoint(
-                defenseShieldLocalOffset
-            );
-
-        // <변경부분> 원본 프리팹 회전값을 유지한다.
-        shield.transform.localRotation =
-            defenseShieldPrefab.transform.localRotation;
-
-        // <변경부분> 실제 기물 Renderer를 기준으로
-        // 방어막 앞면과 뒷면의 정렬을 처리한다.
-        shield.sortingReference =
-            pieceRenderer;
-
-        if (pieceRenderer != null)
-        {
-            // 기물이 제거된 뒤에도 마지막 정렬 기준을 유지한다.
-            shield.sortingLayerName =
-                pieceRenderer.sortingLayerName;
-
-            shield.orderInLayer =
-                pieceRenderer.sortingOrder;
-        }
-
-        // <변경부분> 인스턴스 설정이 완료된 상태에서
-        // 무작위 육각형 조립 애니메이션을 시작한다.
-        shield.PlaySpawn();
-
-        return shield;
-    }
-
-    // <변경부분> 실제 내려찍기 충돌 순간
-    // 방어막이 관통되었다면 육각형을 파괴한다.
-    private void BreakDefenseShield(
-        HexagonalShieldEffect shield)
-    {
-        if (shield == null)
-        {
-            return;
-        }
-
-        // 기존 HexagonalShieldEffect의 파괴 연출 재사용.
-        shield.PlayBreak();
-
-        // 파편이 모두 소멸한 이후에만
-        // 방어막 인스턴스를 제거한다.
-        Destroy(
-            shield.gameObject,
-            shield.breakDuration + 0.05f
-        );
-    }
-
-    // <변경부분> 방어 성공 충격 순간 방어막의
-    // 반짝임과 표면 충격파를 재생한다.
-    private void HitDefenseShield(
-        HexagonalShieldEffect shield)
-    {
-        if (shield == null)
-        {
-            return;
-        }
-
-        shield.PlayHit();
-
-        // 방어 성공 이펙트가 표시된 뒤 제거한다.
-        Destroy(
-            shield.gameObject,
-            shield.hitFlashDuration + 0.05f
-        );
-    }
-
-    // <변경부분> 공격이 중단되어
-    // 정상 충격 이벤트가 발생하지 않았을 때 방어막을 정리한다.
-    private void CancelDefenseShield(
-        HexagonalShieldEffect shield)
-    {
-        if (shield == null)
-        {
-            return;
-        }
-
-        shield.StopEffect();
-        Destroy(shield.gameObject);
-    }
-
-    // <변경부분> 방어 성공 공격 애니메이션과 방어막 연출을 연결한다.
-    //
-    // 공격자가 도약하기 시작할 때 방어막 생성.
-    // 공격이 방어에 막히는 정확한 순간 반짝임 재생.
+    // 방어막 생성, 피격, 정리 연출은
+    // BattleEffectManager에 위임한다.
     private IEnumerator PlayBlockedAttackWithShield(
         Piece attacker,
         Piece defendedPiece,
         Vector3 targetWorldPosition)
     {
-        HexagonalShieldEffect shield = null;
-        bool impactTriggered = false;
-
-        // Defence 상태효과를 보유한 기물에게만
-        // 육각형 방어막을 표시한다.
-        bool hasDefence =
-            defendedPiece != null &&
-            defendedPiece.HasStatusEffect(
-                StatusEffectType.Defence
-            );
-
-        yield return
-            pieceManager.PlayPieceBlockedAttackMoveAnimation(
-                attacker,
-                targetWorldPosition,
-                () =>
-                {
-                    // 공격자의 첫 도약 시작 시점.
-                    if (hasDefence)
-                    {
-                        shield = CreateDefenseShield(
-                            defendedPiece
-                        );
-                    }
-                },
-                () =>
-                {
-                    // 공격자가 방어막에 막혀 튕기는 순간.
-                    impactTriggered = true;
-
-                    if (shield != null)
-                    {
-                        HitDefenseShield(shield);
-                    }
-                }
-            );
-
-        // 충격 전에 공격 애니메이션이 중단됐다면
-        // 생성된 방어막이 남지 않도록 정리한다.
-        if (impactTriggered == false)
+        if (battleEffectManager != null)
         {
-            CancelDefenseShield(shield);
+            yield return
+                battleEffectManager.PlayBlockedAttackWithShield(
+                    pieceManager,
+                    attacker,
+                    defendedPiece,
+                    targetWorldPosition
+                );
+
+            yield break;
+        }
+
+        // <변경부분> 이펙트 매니저가 연결되지 않은 씬에서도
+        // 기존 방어 성공 판정과 공격 반동은 정상 실행한다.
+        // 이 경우 육각형 방어막 연출만 생략한다.
+        Debug.LogWarning(
+            "BattleEffectManager가 연결되지 않아 " +
+            "방어막 연출 없이 방어 성공 애니메이션을 실행합니다."
+        );
+
+        if (pieceManager != null)
+        {
+            yield return
+                pieceManager.PlayPieceBlockedAttackMoveAnimation(
+                    attacker,
+                    targetWorldPosition
+                );
         }
     }
 
-    // <변경부분> 일반 공격과 흡수 공격의 기존 충격 처리를 유지하면서
-    // 방어 관통 시 육각형 방어막 파괴 연출을 추가한다.
+    // <변경부분> 일반 공격과 흡수 공격은 기존 판정을 유지한다.
     //
-    // Insight, Breakthrough, 마지막 일격 등의 판정은
-    // 기존 BattleManager 분기에서 그대로 처리한다.
+    // Defence 관통 시 방어막 파괴 등 시각 연출은
+    // BattleEffectManager에서 처리한다.
+    //
+    // onImpact에는 기존 카메라 슬로모션과
+    // 흡수 대상 숨김 처리가 들어 있으므로 반드시 보존한다.
     private IEnumerator PlayAttackWithShield(
         Piece attacker,
         Piece defendedPiece,
@@ -645,50 +465,38 @@ public partial class BattleManager : MonoBehaviour
         bool isAbsorbAction,
         System.Action onImpact)
     {
-        HexagonalShieldEffect shield = null;
-        bool impactTriggered = false;
-
-        bool hasDefence =
-            defendedPiece != null &&
-            defendedPiece.HasStatusEffect(
-                StatusEffectType.Defence
-            );
-
-        yield return
-            pieceManager.PlayPieceAttackMoveAnimation(
-                attacker,
-                targetWorldPosition,
-                isAbsorbAction,
-                () =>
-                {
-                    // 실제 내려찍기 충돌 순간.
-                    impactTriggered = true;
-
-                    if (shield != null)
-                    {
-                        BreakDefenseShield(shield);
-                    }
-
-                    // 카메라 슬로모션, 흡수 대상 숨김 등
-                    // 기존 BattleManager의 충격 콜백을 그대로 실행한다.
-                    onImpact?.Invoke();
-                },
-                () =>
-                {
-                    // 공격자가 타겟 위로 도약하기 시작하는 순간.
-                    if (hasDefence)
-                    {
-                        shield = CreateDefenseShield(
-                            defendedPiece
-                        );
-                    }
-                }
-            );
-
-        // 충격에 도달하지 못하고 공격이 중단된 경우.
-        if (impactTriggered == false)
+        if (battleEffectManager != null)
         {
-            CancelDefenseShield(shield);
+            yield return
+                battleEffectManager.PlayAttackWithShield(
+                    pieceManager,
+                    attacker,
+                    defendedPiece,
+                    targetWorldPosition,
+                    isAbsorbAction,
+                    onImpact
+                );
+
+            yield break;
+        }
+
+        // <변경부분> 이펙트 매니저가 없는 씬에서도
+        // 기존 공격, 흡수, 충격 콜백이 정상 실행되도록 한다.
+        // 육각형 방어막 연출만 생략한다.
+        Debug.LogWarning(
+            "BattleEffectManager가 연결되지 않아 " +
+            "방어막 연출 없이 기존 공격 애니메이션을 실행합니다."
+        );
+
+        if (pieceManager != null)
+        {
+            yield return
+                pieceManager.PlayPieceAttackMoveAnimation(
+                    attacker,
+                    targetWorldPosition,
+                    isAbsorbAction,
+                    onImpact
+                );
         }
     }
 

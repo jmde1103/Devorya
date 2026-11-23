@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "BackgroundMapData", menuName = "Devorya/Background Map Data")]
+[CreateAssetMenu(fileName = "BackgroundMapData", menuName = "Devorya/Background/Background Map Data")]
 public class BackgroundMapData : ScriptableObject
 {
     [Header("¸Ê ±âº» Á¤º¸")]
