@@ -1,0 +1,25 @@
+{
+  "protected": {
+    "Assets/Scenes/BattleScene.unity": "fb52c858bdec42a5dfc9ebb041153e18b208c70587804a739de334bba8d67cae",
+    "Assets/_Recovery/0 (26).unity": "fb52c858bdec42a5dfc9ebb041153e18b208c70587804a739de334bba8d67cae",
+    "Assets/_Recovery/0 (26).unity.meta": "0e9fb3614759fe684f1b8773bcabfa0175b28ae3bbf287d7613fb0254076f1cc",
+    "Assets/_Recovery/0 (27).unity": "2dab5017419a2ee28505c5594da8f22a492895f3ae30dd8afc70a6a0c52ddc1a",
+    "Assets/_Recovery/0 (27).unity.meta": "32e2408b2d275831b1b4c3dabc7ecb7820038cb2f007e88a6cb5b6c35bc284a8"
+  },
+  "source": {
+    "Assets/Scripts/Animation/GlossyFloorReflection.cs": "8fdccf3105ce0090cce441f2abc1892de8fc8c8a98190a12a9ea445961c773b9",
+    "Assets/Scripts/Animation/GlossyFloorReflection.cs.meta": "d12431461fb22d2849798c0774fcc6701a99b73dd07eefb278f60da060b23183",
+    "Assets/Shaders/GlossyFloorReflection.shader": "c317726eff17f47d700b3eba3cd03fe8b1bb45bc514b2d45ed660d95ccc93a53",
+    "Assets/Shaders/GlossyFloorReflection.shader.meta": "553062baba87efc93a08b3011d110af90254475021e88de4878e23d2cb823068",
+    "Assets/Shaders/GlossyFloorReflection.mat": "2b116ba86e196e4ef4b692cd64a6cafaf1fdaad5c25eaf34050d7db9b674c31a",
+    "Assets/Shaders/GlossyFloorReflection.mat.meta": "983f830ba10c6d74be4ef2e692a9118d6d07be6c09efded7147787a1effbf646",
+    "Assets/Shaders/GlossyFloorReflection_SoftGloss.mat": "e34e3b906c113e34677a2a4326a1e115cc73ca5de09055b663288f989627d746",
+    "Assets/Shaders/GlossyFloorReflection_SoftGloss.mat.meta": "b2a8a3c06c0ea144c27411858bf80450a640ecd70369d770fc5f779713a8328c",
+    "Assets/Shaders/GlossyFloorReflection_Mirror.mat": "e95e0aedf290d47474c7554eff9c805a9fda6529ba02d688b7cb17f98c19a342",
+    "Assets/Shaders/GlossyFloorReflection_Mirror.mat.meta": "f88df5f30210cf56859aa6d30f5292fc1b396dc80850169ec451eccdcfe6369a",
+    "Assets/Editor/GlossyFloorReflectionChecks.cs": "9128397e3e1c65a6d03bb87c19c14be9b2e5cc02cb6214f80e4d929cfece6a31",
+    "Assets/Editor/GlossyFloorReflectionChecks.cs.meta": "8ee17ffd38a0fbac74580ccb23f2b72aba4b2ea7b886bf7abc5a715982859b6c"
+  },
+  "sourceScene": "23d8c20cd4f18c9ddc540a9b0a2ddbd34139f1b4715b9f4b0feb8dd916a5fb3c",
+  "targetSceneBefore": "c7d7b77353f16353ef28ed1eed10dd521548d9b205aefa7fccdc01706f0b861c"
+}

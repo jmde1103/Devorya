@@ -1,0 +1,64 @@
+DEVORYA GlossyFloorReflection 선택 이식 결과 — 2026-11-27
+
+원본: C:/Users/zntif/.codex/worktrees/shop-final-1105/Devorya
+브랜치 codex/absorption-catalog, HEAD 38d787ce8925b83332808943683a87f6b7e86fa5
+대상: C:/Users/zntif/OneDrive/Documents/GitHub/Devorya
+브랜치 11.17-코덱스-병합-작업, HEAD ded65b3ec061b3329e803a4e7e986e82344bfc44
+커밋/Push/전체 브랜치 병합 없음. 대상 작업 폴더에 선택 적용 완료.
+
+추가 파일 (각각 .meta 포함, 원본과 SHA256 동일):
+Assets/Scripts/Animation/GlossyFloorReflection.cs
+Assets/Shaders/GlossyFloorReflection.shader
+Assets/Shaders/GlossyFloorReflection.mat
+Assets/Shaders/GlossyFloorReflection_SoftGloss.mat
+Assets/Shaders/GlossyFloorReflection_Mirror.mat
+Assets/Editor/GlossyFloorReflectionChecks.cs
+수정: Assets/Scenes/EventScene.unity — 기존 BackgroundTileParent에 컴포넌트 연결 한 줄 및 컴포넌트 데이터 블록만 추가. 이를 제거하면 작업 전 씬과 바이트 단위 동일.
+
+씬 연결:
+WorldRoot/BackgroundRoot/BackgroundTileParent에 컴포넌트 추가.
+Receiver Root = BackgroundTileParent, Receiver Sprite = Tile_White2
+Activation Root 및 Target Root = FormationBoardRoot
+Reflection Material = GlossyFloorReflection
+
+최종 저장 설정:
+Enable Reflection ON / Use Material Appearance ON
+Reflection Strength 0.6 / Override Piece Strength OFF / Piece Strength 0.6
+Piece Blur 0.025 / Fade 0.75 / Offset (0, 0.08)
+Tile Strength 0.35 / Blur 0.012 / Fade 0.8 / Downward Offset 0.025
+Global Offset (0,0) / Tile Offset (0,0) / Individual Offsets 빈 목록
+Floor Drop 0.12 / Include Pieces ON / Include Board Tiles ON
+나머지 직렬화 값은 소스 유지. tileSideMask는 과거 직렬화 호환용 숨김 필드이며 렌더링에 사용하지 않음.
+소스 씬에는 Piece Blur 0.035, Fade 0.3, Y Offset 0.35, Tile Downward 0.16이 저장되어 있었으나, 대상에는 이번 사용자 지시서의 명시적 값을 적용. 소스는 수정하지 않음.
+
+구현 확인:
+타일 전체 Sprite 비반전 복제. 강제 V자 자르기 없음. 큰 Offset에서 밝은/어두운 전체 마름모 확인.
+배경 → 전체 타일 알파 Stencil → 피스 반사 → 타일 반사 → 실제 타일/피스 순서.
+타일 반사와 차폐는 동일 Offset. 피스 반전·Spine 메시 동기화·Blur/Fade 유지.
+대상 기존 shader/material에서 명시적 Stencil Ref/ReadMask/WriteMask 128 충돌 검색 결과 없음.
+모든 동적 UI 마스크 및 모든 이펙트 조합까지 전수 검증한 것은 아님.
+
+대상 Unity 직접 검증:
+Unity 6000.4.0f1에서 실제 EventScene을 열고 PieceSetting 데이터를 메모리상 지정해 Play Mode 실행.
+저장된 EventScene의 기존 이벤트 데이터는 변경하지 않음.
+GlossyFloorReflectionChecks: PASS 265, FAIL 0.
+로그 C# 컴파일 오류 0 / Shader 오류 0.
+흰 바닥 수신자 1600개, 반사 draw 29, RefreshNow 200회 평균 0.542ms (전체 프레임/GPU 성능 수치 아님).
+10개 타일 원본 위치/Material 유지, 생성·이동·제거, 개별/공통 Offset, 차폐 이동, 비활성화 및 복원 검사 통과.
+최종 Downward Offset 0.025 복원 확인. 최종 저장 Scene도 동일.
+실제 Game View 및 단계별 렌더링 이미지 검수 완료.
+전체 전투 진행·편성 교환/저장·다른 VFX를 모두 직접 조작하는 회귀 테스트는 미실시.
+
+산출물:
+Reports/GlossyFloorReflection/FullTile/GameView.png — 대상 실제 Game View
+Stage1_LargeOffset_0.png 및 Stage1_LargeOffset_1.png — 전체 타일 복사
+Stage3_AllTiles.png / Stage4_WithPieces.png / Tile_Closeup.png / Piece_Closeup.png
+Blur_OFF.png / Blur_ON.png / Final_0.6.png / Motion_00~23.png
+Logs/GlossyFloorTarget.log
+
+보존 검증:
+기존 BattleScene.unity 및 Recovery 26/27 파일은 시작 시 SHA256과 동일.
+소스 12개 파일과 소스 EventScene 해시 동일, 소스 변경 없음.
+대상 다른 추적 파일의 신규 변경 없음.
+Unity 실행 중 Recovery 28 및 .meta가 추가 생성됨. 사용자 데이터 보존을 위해 삭제하지 않음.
+반사 기능 외 추가 파일은 이 복구 파일과 검사 이미지/보고서/백업뿐.
