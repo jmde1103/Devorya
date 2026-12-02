@@ -1,0 +1,67 @@
+﻿HitImpactEffect V2 사용설명서 — 2026-12-01
+
+같은 HitImpactEffect.prefab을 발광 타격 연출로 개선했습니다.
+실제 공격·데미지·스킬·방어막에는 연결하지 않았습니다.
+참고: personnalhit.mp4의 첫 타격을 프레임별로 비교했습니다.
+소스: C:/Users/zntif/.codex/worktrees/shop-final-1105/Devorya
+브랜치: codex/absorption-catalog
+선별 반영 대상: C:/Users/zntif/OneDrive/Documents/GitHub/Devorya
+브랜치: 11.17-코덱스-병합-작업
+
+사용
+Assets/Prefabs/Effect/HitImpactEffect.prefab을 씬에 놓으면 playOnEnable로 한 번 재생됩니다.
+Inspector 하단 Hit V2 미리보기의 재생 버튼으로 확인할 수 있습니다.
+HitImpactEffect.Spawn(hitPrefab, hitWorldPosition);
+HitImpactEffect.Spawn(hitPrefab, hitWorldPosition, 1.2f, Color.blue, Color.white, 35f);
+pooledEffect.Play(hitWorldPosition, 0.8f, Color.red, Color.white, -20f);
+pooledEffect.Completed += OnCompleted;
+Completed는 사용자가 한 번만 등록하세요. Spawn은 완료 후 삭제, Play는 finishMode를 따릅니다.
+Play를 다시 호출하면 이전 입자를 지우고 새 Burst를 시작합니다.
+효과 종료 시 모든 입자가 소멸한 뒤 Completed를 통지합니다.
+자동 재생 중 Advance를 별도로 호출하지 마세요. Advance는 편집기 미리보기·검사용 시간 진행 API입니다.
+
+최종 기본 설정
+Root Scale (0.65, 0.65, 0.65)
+luminous ON / duration 0.48초 / playOnEnable ON / finishMode Disable
+Burst (1, 0.43, 0.055, 1), Core (1, 0.95, 0.8, 1), Accent (1, 0.14, 0.012, 1)
+streakCount 9 / sparkCount 18 / emberCount 6: 1회 총 33개
+spread 1 / haloStrength 0.65 / rotationDegrees 12
+크기 = Root Scale × Play 호출 배율 × 레이어별 연출. Root Scale과 회전은 초기화하지 않습니다.
+색·알파는 인스턴스별로 적용합니다. Burst 색을 호출로 지정하고 Accent를 생략하면 해당 색에서 어두운 Accent를 계산합니다.
+종료 시점은 duration을 기준으로 레이어 수명도 함께 늘거나 줄어듭니다(발광 모드 최소 0.15초).
+
+레이어
+ImpactFlash: 0~0.12초, 흰색 핵심광 빠른 수축·소멸.
+RadialStreaks: 9개 실제 파티클, 0.12~0.24초 수명, 꺾인 광선 외향 이동.
+ShockwaveRing/Glow: 0.018~0.218초, 얇은 금빛 링 확장·소멸.
+SparkBurst: 0.015초 시작, 0.16~0.32초 수명, 18개 이동 파편.
+EmberAfterglow: 0.09초 시작, 0.22~0.36초 수명, 6개 작은 잔불.
+SoftHalo: 약 0.32초까지 완만하게 사라지는 국소 후광.
+각 시작·수명은 duration 0.48초 기준입니다. 수량, spread, haloStrength, duration을 Inspector에서 조절합니다.
+ParticleSystem의 시작 수명·속도·색·Burst는 Play 시 위 값을 바탕으로 재설정됩니다.
+
+렌더링
+전용 Devorya/HitImpactEnergy 셰이더와 5개 재질 사용.
+Energy 계열은 밝은 배경에서 윤곽이 읽히는 사전 곱셈 알파, Glow 계열은 Additive입니다.
+별도의 전역 Bloom, Volume, URP Renderer, 2D Light 수정은 필요하지 않습니다.
+Unity 6 SpriteRenderer의 색·알파는 인스턴스 PropertyBlock으로 전달하며 공유 재질 색은 변경하지 않습니다.
+Sorting Layer Piece / Order 30000~30006. 기본 GameObject Layer는 Default.
+ParticleSystem은 Local 공간 / Hierarchy Scale. Root 이동을 고정하고 World 접촉 좌표에서 재생하세요.
+새 텍스처는 Bilinear, Mipmap OFF, 압축 없음. 일부 부드러운 후광과 날카로운 파편을 함께 사용합니다.
+레이어 7개가 피크에서 활성화될 수 있습니다. 실제 Draw Call은 카메라·배칭·플랫폼에 따라 달라집니다.
+
+기존 흑백형
+luminous OFF로 기존 SpriteRenderer 기반 연출을 사용할 수 있습니다.
+Burst White / Core Black / Accent Black(alpha 0.8) / duration 0.25로 설정합니다.
+peakTime, initialScale, endScale, fadePower, showOutline은 기존 흑백형에 사용됩니다.
+기존 마스크 Sprite와 Material 및 GUID는 그대로 남아 있습니다.
+
+파일 이동
+프리팹, HitImpactEffect.cs와 HitImpactEffect.Luminous.cs, HitImpactEffectEditor.cs,
+HitImpactEnergy.shader, HitImpactV2 텍스처 5개, 연결된 V2 재질 5개와 .meta를 함께 옮기세요.
+기존 V1 Sprite/Material도 프리팹의 레거시 연결 때문에 유지합니다.
+연결 재질: Energy / Glow / RadialStreaks / SparkBurst / EmberAfterglow.
+HitImpactV2Development.cs는 개발 전용 생성·검증 도구이므로 배포 의존성이 아닙니다.
+씬, 전투 코드, 방어막, 바닥 반사 및 전역 렌더링 설정은 수정하지 않습니다.
+
+검증 범위와 미검증 항목은 Reports/HitImpactV2_2026-12-01/결과보고.txt를 확인하세요.

@@ -203,9 +203,26 @@ public class EventSceneFormationBoardController : MonoBehaviour
     }
     public void RefreshAfterRecomposition()
     {
-        if(!isFormationOpen || selectedFormationPiece==null)return;
-        if(playerStatusUIController!=null)playerStatusUIController.Refresh(selectedFormationPiece);
-        RefreshRecompositionCandidates();RefreshFormationTypeIconVisuals();
+        if (!isFormationOpen || selectedFormationPiece == null) return;
+        if (playerStatusUIController != null) playerStatusUIController.Refresh(selectedFormationPiece);
+        RefreshRecompositionCandidates(); RefreshFormationTypeIconVisuals();
+    }
+
+    // <변경부분>
+    // 재구성이 정상적으로 완료된 경우에만 호출한다.
+    // 기존 편성 선택 해제 기능을 재사용하여
+    // 다음 플레이어 피스를 바로 선택할 수 있도록 한다.
+    public void ClearFormationSelectionAfterRecomposition()
+    {
+        if (!isFormationOpen)
+        {
+            return;
+        }
+
+        // 기존 선택 해제 함수에서
+        // 피스 Down -> Idle, 타일 강조,
+        // 스테이터스 UI, 재구성 후보를 함께 정리한다.
+        ClearFormationSelection();
     }
 
 

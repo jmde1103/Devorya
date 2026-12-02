@@ -27,6 +27,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -98,6 +108,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.6
     cameraShotDuration: 0.4
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -136,6 +147,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -207,6 +228,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.6
     cameraShotDuration: 2
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -245,6 +267,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: "\uB370\uBCF4\uB9AC\uC544"
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 11400000, guid: 2c62546a259632c41a68e786457131c4, type: 2}
     spawnActorTeam: 0
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -316,6 +348,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -366,6 +399,16 @@ MonoBehaviour:
         m_LocalVariables: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -437,6 +480,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -475,6 +519,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -546,6 +600,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -596,6 +651,16 @@ MonoBehaviour:
         m_LocalVariables: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -667,6 +732,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -705,6 +771,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: "\uB354\uBBF8\uC564\uB4DC"
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 11400000, guid: c800e8f44ea212044ac11f8931762fc5, type: 2}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -776,6 +852,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -814,6 +891,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -885,6 +972,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -923,6 +1011,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -994,6 +1092,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -1032,6 +1131,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -1104,6 +1213,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -1142,6 +1252,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -1213,6 +1333,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.05
     screenShakeContinuous: 1
@@ -1247,22 +1368,32 @@ MonoBehaviour:
     stepType: 1
     stepId: step_8b3eb4c4
     dialoguePages:
-    - "\uC704\uD5D8\uC704\uD5D8 \uAE30\uCCB4\uAC00 \uD3ED\uC8FC\uD569\uB2C8\uB2E4. 
-      \uB300\uC751 \uD55C\uB2E4\uB294 \uB0B4\uC6A9"
+    - "\uACBD\uACE0. \uACBD\uACE0. \uAE30\uCCB4\uAC00 \uD3ED\uC8FC\uD558\uACE0 \uC788\uC2B5\uB2C8\uB2E4.\n\uC704\uD611
+      \uB300\uC0C1\uC73C\uB85C \uD310\uB2E8\uD569\uB2C8\uB2E4. \uC989\uC2DC \uB300\uC751\uD569\uB2C8\uB2E4."
     dialogueLocalizationId: dialogue_f9b6bbd5
     dialogueLocalizationPages:
     - localizationId: page_5f77ab7e
       localizedText:
         m_TableReference:
-          m_TableCollectionName: 
+          m_TableCollectionName: GUID:1d040faacacfa1248aff1aa7194ad8f0
         m_TableEntryReference:
-          m_KeyId: 0
+          m_KeyId: 29352243908710400
           m_Key: 
         m_FallbackState: 0
         m_WaitForCompletion: 0
         m_LocalVariables: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -1334,6 +1465,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0
@@ -1372,6 +1504,16 @@ MonoBehaviour:
     dialogueLocalizationPages: []
     dialogueChoices: []
     spawnActorId: 
+    spawnActorIsShopkeeper: 0
+    merchantClickDialogues: []
+    merchantClickDuration: 1.5
+    merchantClickTypingSpeed: 30
+    merchantClickEmphasis: 0
+    merchantClickEmphasisStrength: 1
+    merchantSaleButtonPositionOffset: {x: 0, y: 0}
+    selectedSaleItemIconYOffset: 0.65
+    selectedSaleItemIconScale: 1.15
+    spawnActorSpineOverride: {fileID: 0}
     spawnActorPieceData: {fileID: 0}
     spawnActorTeam: 2
     spawnActorUseAbsorbedPlayerVisual: 0
@@ -1443,6 +1585,7 @@ MonoBehaviour:
     cameraShotWorldScale: 1.2
     cameraShotDuration: 0.6
     cameraShotWaitForComplete: 1
+    formationContinueStepsWhileOpen: 0
     screenShakeDuration: 0.12
     screenShakeStrength: 0.08
     screenShakeContinuous: 0

@@ -1,0 +1,157 @@
+[
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactEffect.prefab",
+    "after": "8A9BF2FEF666DDAB4A743C6A74EFC307DEE6EEDB39ABD229C6B18B3B4B939ADA",
+    "before": "22127C847FAB2FEA9EE03AC5EAA9EB7335C04B2E25378A027BD09FD7D421694F"
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactEffect.prefab.meta",
+    "after": "754D66BE7ED1C01F31A42AC04D7A8F903494A055359021B1390C490D7E9F6267",
+    "before": "754D66BE7ED1C01F31A42AC04D7A8F903494A055359021B1390C490D7E9F6267"
+  },
+  {
+    "path": "Assets/Scripts/Animation/HitImpactEffect.cs",
+    "after": "4712513CFACA1AFECA37F488ACF8CCFC42CA89B0E46CE0AD86C282A662773B3B",
+    "before": "B1CFE067DDB098891E0A9B5EED1A864F3D30338BD64D69E7551D2805162B7788"
+  },
+  {
+    "path": "Assets/Scripts/Animation/HitImpactEffect.cs.meta",
+    "after": "2368C1A4B31574DFEFF710063ACA58C29F76DDFE91E1E6B073A90D740B8049D1",
+    "before": "2368C1A4B31574DFEFF710063ACA58C29F76DDFE91E1E6B073A90D740B8049D1"
+  },
+  {
+    "path": "Assets/Scripts/Animation/HitImpactEffect.Luminous.cs",
+    "after": "BE581589CC47A0F009C12B87B55DD553C0F3495DDA81BCA39C00D27F4B3A6467",
+    "before": null
+  },
+  {
+    "path": "Assets/Scripts/Animation/HitImpactEffect.Luminous.cs.meta",
+    "after": "944E9AE9ABBF8F6DAE80919F3391D9F0DFF2A2F8C8A601FE18C04546D5248883",
+    "before": null
+  },
+  {
+    "path": "Assets/Editor/HitImpactEffectEditor.cs",
+    "after": "E574EE27EA0B8C158A423774D87801ADDEDC8886A3CF9DA0E551A89A0EFADF19",
+    "before": "6032C754BFD8068F18FCAE5210D959C60DD18847ADD42DB3199906A6A3BDCAF9"
+  },
+  {
+    "path": "Assets/Editor/HitImpactEffectEditor.cs.meta",
+    "after": "9AC5F1013779137AE97AA162E83C83DB9052F145B4A736FA368D00D024F9D28C",
+    "before": "9AC5F1013779137AE97AA162E83C83DB9052F145B4A736FA368D00D024F9D28C"
+  },
+  {
+    "path": "Assets/Shaders/HitImpactEnergy.shader",
+    "after": "8259F6ECC0DB31884155E4F78955D555228CF2F440EE789ECF8DDB67FF2A2A7A",
+    "before": null
+  },
+  {
+    "path": "Assets/Shaders/HitImpactEnergy.shader.meta",
+    "after": "96921CA8837F2B2E70A7D0246CBDA3CCFE1279C4D0601669E5B10FB13CF318F8",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Glow.png",
+    "after": "81B9D30C8D95EE7A05F03AB5C7A30BB7CA81B40E05E47E153EB5ABF7BF53DCEA",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Glow.png.meta",
+    "after": "A4801F6EBB92216B943D06AAF7CCB22A39A0C7CFFAAE2F54532BD2E591038516",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Ring.png",
+    "after": "E9DDA88C08289E0690E4B40C50F6EADE30A667847050800777A1DE957ACF9B8B",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Ring.png.meta",
+    "after": "7EB835259D16498D350C47744859D39D4F03CA8C7C119D07C4B252F63C1B232E",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Flash.png",
+    "after": "1B59054D763E24F5649D414A2E18DB1851A4F2CCD3730FBB0B989BE19F2F9F57",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Flash.png.meta",
+    "after": "7741E682F3186D56F3BF5F9CFC5F0A2EDA0E51913166425C25EF098A4FF4587E",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Bolt.png",
+    "after": "611DBEDE1D63A28B90F39BAB31D8A1F9696EC918878544FEF770F8BC8990F87C",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Bolt.png.meta",
+    "after": "D34623E53B5B7863EBCE7190502D71E3794A0A2E3862325C7655A097FC9395A8",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Spark.png",
+    "after": "361FB58CBEA054170025BC9428088A62E9C6E97E824C69938B9E1C261CCB3E86",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Spark.png.meta",
+    "after": "3A2ED63999E622CB04C73FDEA7D720ED467DD915DFD5EF995CB7B50A69AF888B",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Energy.mat",
+    "after": "BED37BD2FBD425E43A7110A59153FEB19790693E1D09CC3EB20001FF07206F35",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Energy.mat.meta",
+    "after": "7526333DC76F3E697612406D08B123B5E138CC34731C4A230BEE71271E228297",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Glow.mat",
+    "after": "87BA0A98A8D629186CF923689608E0CE36369B0FD47A55A68B2D544D1C061821",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_Glow.mat.meta",
+    "after": "17D152BCE656F5D0F7D14757E3DAE8C6A2A706FFC63D9A31E63E815830C35CCB",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_RadialStreaks.mat",
+    "after": "2E865B92C8FABF8BFBB5736BB39BB4D5BBBFDE4E38EE7F44C0C91D5D8240659F",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_RadialStreaks.mat.meta",
+    "after": "BE92BA860E2225E9CCC6B4B6B06098AE9CBBF6C09AAD04BD52AAA9B88A72C511",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_SparkBurst.mat",
+    "after": "92A70A699FC6165E4F9964B06031F3BD935E6D5346F7CF3D0D4C70597F190299",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_SparkBurst.mat.meta",
+    "after": "F9729A8DECD746BC51D0E4DB41E68859D039843B4FB5A1C71F135884F95A6736",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_EmberAfterglow.mat",
+    "after": "34D43E00966E9C4EEBB67B0C74192B65F70E72A95B551C76625AE2BA0D1646D8",
+    "before": null
+  },
+  {
+    "path": "Assets/Prefabs/Effect/HitImpactV2_EmberAfterglow.mat.meta",
+    "after": "49CF8ACDF338985B0D9473324692C608CBB8AFDC21B83E17079969E3CEFF0214",
+    "before": null
+  },
+  {
+    "path": "Reports/HitImpactEffect_사용설명서.txt",
+    "after": "D1BFE8A99763D06C8F86A8951038A952F682B1756C98CC6A500811954ACB2E65",
+    "before": "7319ED88DD0EB88CD3C7A62967BEC398BEE7DB5DE8CD696B55EAEDA889C7CF3C"
+  }
+]

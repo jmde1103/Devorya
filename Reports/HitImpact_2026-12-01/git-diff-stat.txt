@@ -1,0 +1,39 @@
+ Assets/Editor/GlossyFloorReflectionChecks.cs       |  68 +++++++++-
+ Assets/Scenes/BattleScene.unity                    | 146 ++++++++++-----------
+ Assets/Scenes/EventScene.unity                     |  95 +++++++-------
+ Assets/Scenes/Title.unity                          |   1 +
+ Assets/Scripts/Animation/GlossyFloorReflection.cs  |  14 +-
+ .../EventSceneRecompositionCandidateController.cs  |   2 +
+ Assets/Scripts/Pieces/RunStateManager.cs           | 127 ++++++++++++++++++
+ Assets/Scripts/Title/TitleMenuController.cs        |  95 +++++++++++++-
+ .../GlossyFloorReflection/FullTile/00_Before.png   | Bin 188028 -> 187284 bytes
+ .../FullTile/Before_Tuning.png                     | Bin 214490 -> 215565 bytes
+ .../GlossyFloorReflection/FullTile/Blur_OFF.png    | Bin 203867 -> 202171 bytes
+ Reports/GlossyFloorReflection/FullTile/Blur_ON.png | Bin 211067 -> 211265 bytes
+ .../GlossyFloorReflection/FullTile/Final_0.6.png   | Bin 207609 -> 211348 bytes
+ .../GlossyFloorReflection/FullTile/Floor_0.3.png   | Bin 207310 -> 206454 bytes
+ .../GlossyFloorReflection/FullTile/Floor_0.5.png   | Bin 210288 -> 209930 bytes
+ .../GlossyFloorReflection/FullTile/Floor_0.6.png   | Bin 211067 -> 211265 bytes
+ .../GlossyFloorReflection/FullTile/Floor_0.7.png   | Bin 211782 -> 212058 bytes
+ .../GlossyFloorReflection/FullTile/Floor_0.8.png   | Bin 212575 -> 213011 bytes
+ .../FullTile/Global_Offset.png                     | Bin 208719 -> 208669 bytes
+ .../FullTile/Individual_Offset.png                 | Bin 211067 -> 211265 bytes
+ .../GlossyFloorReflection/FullTile/Movement.png    | Bin 210545 -> 210702 bytes
+ .../FullTile/Piece_Closeup.png                     | Bin 211998 -> 211967 bytes
+ .../GlossyFloorReflection/FullTile/PiecesOnly.png  | Bin 208258 -> 208673 bytes
+ .../FullTile/Stage1_LargeOffset_0.png              | Bin 192665 -> 194625 bytes
+ .../FullTile/Stage1_LargeOffset_1.png              | Bin 191813 -> 191193 bytes
+ .../FullTile/Stage2_UnderOriginal_0_-0.04.png      | Bin 189650 -> 188945 bytes
+ .../FullTile/Stage2_UnderOriginal_0_-0.08.png      | Bin 190369 -> 189604 bytes
+ .../FullTile/Stage2_UnderOriginal_0_0.00.png       | Bin 188941 -> 188167 bytes
+ .../FullTile/Stage2_UnderOriginal_1_-0.04.png      | Bin 188648 -> 187888 bytes
+ .../FullTile/Stage2_UnderOriginal_1_-0.08.png      | Bin 189068 -> 188302 bytes
+ .../FullTile/Stage2_UnderOriginal_1_0.00.png       | Bin 188289 -> 187547 bytes
+ .../FullTile/Stage3_AllTiles.png                   | Bin 192136 -> 191423 bytes
+ .../FullTile/Stage4_WithPieces.png                 | Bin 211065 -> 211282 bytes
+ .../FullTile/Tile_Closeup.png                      | Bin 192502 -> 191947 bytes
+ .../FullTile/Tile_Offset_And_Mask.png              | Bin 209679 -> 209225 bytes
+ .../GlossyFloorReflection/FullTile/TilesOnly.png   | Bin 192128 -> 191411 bytes
+ Reports/GlossyFloorReflection/FullTile/Tuned.png   | Bin 211067 -> 211265 bytes
+ Reports/GlossyFloorReflection/FullTile/Zoom.png    | Bin 211904 -> 211965 bytes
+ 38 files changed, 421 insertions(+), 127 deletions(-)

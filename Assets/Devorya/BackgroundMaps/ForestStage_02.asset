@@ -8384,26 +8384,12 @@ MonoBehaviour:
     DecorationPrefab: {fileID: 0}
     LocalPositionOffset: {x: 0, y: 0.00000011920929, z: 0}
     LayerOffset: 0
-  - X: 17
-    Y: 23
-    DecorationType: 3
-    DecorationSprite: {fileID: 21300000, guid: c6c741367b4982143b373f4b3d1241c0, type: 3}
-    DecorationPrefab: {fileID: 0}
-    LocalPositionOffset: {x: 0, y: 0, z: 0}
-    LayerOffset: 0
   - X: 18
     Y: 14
     DecorationType: 3
     DecorationSprite: {fileID: 21300000, guid: 46a406018a35b9f45a046082fc03a9dd, type: 3}
     DecorationPrefab: {fileID: 0}
     LocalPositionOffset: {x: 0, y: 0.00000011920929, z: 0}
-    LayerOffset: 0
-  - X: 18
-    Y: 23
-    DecorationType: 3
-    DecorationSprite: {fileID: 21300000, guid: 46a406018a35b9f45a046082fc03a9dd, type: 3}
-    DecorationPrefab: {fileID: 0}
-    LocalPositionOffset: {x: 0, y: 0, z: 0}
     LayerOffset: 0
   - X: 18
     Y: 28
@@ -8456,13 +8442,6 @@ MonoBehaviour:
     LayerOffset: 0
   - X: 19
     Y: 18
-    DecorationType: 3
-    DecorationSprite: {fileID: 21300000, guid: c6c741367b4982143b373f4b3d1241c0, type: 3}
-    DecorationPrefab: {fileID: 0}
-    LocalPositionOffset: {x: 0, y: 0, z: 0}
-    LayerOffset: 0
-  - X: 19
-    Y: 22
     DecorationType: 3
     DecorationSprite: {fileID: 21300000, guid: c6c741367b4982143b373f4b3d1241c0, type: 3}
     DecorationPrefab: {fileID: 0}
@@ -8895,4 +8874,32 @@ MonoBehaviour:
     DecorationPrefab: {fileID: 6978171730127152338, guid: f745253be74444a4fb0ef09ee618644d, type: 3}
     LocalPositionOffset: {x: 0.20205665, y: 0.05163622, z: 0}
     LayerOffset: -2
+  - X: 24
+    Y: 20
+    DecorationType: 0
+    DecorationSprite: {fileID: 21300000, guid: 8cfdcf00ccbcfbf4cad9feca84a939b4, type: 3}
+    DecorationPrefab: {fileID: 0}
+    LocalPositionOffset: {x: -0.02787888, y: 0.0025389194, z: 0}
+    LayerOffset: -2
+  - X: 24
+    Y: 20
+    DecorationType: 0
+    DecorationSprite: {fileID: 0}
+    DecorationPrefab: {fileID: 8825777334374118131, guid: 7770a3e42e0ff6b45b5e2e2c7d68b44c, type: 3}
+    LocalPositionOffset: {x: 0.055735707, y: 0.30816483, z: 0}
+    LayerOffset: -1
+  - X: 17
+    Y: 25
+    DecorationType: 3
+    DecorationSprite: {fileID: 21300000, guid: 46a406018a35b9f45a046082fc03a9dd, type: 3}
+    DecorationPrefab: {fileID: 0}
+    LocalPositionOffset: {x: 0, y: 0, z: 0}
+    LayerOffset: -1
+  - X: 19
+    Y: 25
+    DecorationType: 3
+    DecorationSprite: {fileID: 21300000, guid: c6c741367b4982143b373f4b3d1241c0, type: 3}
+    DecorationPrefab: {fileID: 0}
+    LocalPositionOffset: {x: 0, y: 0, z: 0}
+    LayerOffset: -1
   ShopDisplaySlots: []

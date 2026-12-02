@@ -1,0 +1,19 @@
+{
+  "Assets/Scripts/Animation/HitImpactEffect.cs": "b1cfe067ddb098891e0a9b5eed1a864f3d30338bd64d69e7551d2805162b7788",
+  "Assets/Scripts/Animation/HitImpactEffect.cs.meta": "2368c1a4b31574dfeff710063aca58c29f76ddfe91e1e6b073a90d740b8049d1",
+  "Assets/Editor/HitImpactEffectEditor.cs": "6032c754bfd8068f18fcae5210d959c60dd18847add42db3199906a6a3bdcaf9",
+  "Assets/Editor/HitImpactEffectEditor.cs.meta": "9ac5f1013779137ae97aa162e83c83db9052f145b4a736fa368d00d024f9d28c",
+  "Assets/Prefabs/Effect/HitImpactEffect.prefab": "22127c847fab2fea9ee03ac5eaa9eb7335c04b2e25378a027bd09fd7d421694f",
+  "Assets/Prefabs/Effect/HitImpactEffect.prefab.meta": "754d66be7ed1c01f31a42ac04d7a8f903494a055359021b1390c490d7e9f6267",
+  "Assets/Prefabs/Effect/HitImpact.mat": "fc5f2b275c5acdfd415d529edf678d74884b9e160b8e3fe40afdb96c21df3ed9",
+  "Assets/Prefabs/Effect/HitImpact.mat.meta": "096a9d14826c63372b009af779b2d85e4988aac6a1c443b4c1c9bbd11cdee5df",
+  "Assets/Prefabs/Effect/HitImpact_Spikes.png": "8f3992f4dceb2cdb99e48f46caddbe7fa45a281202c9c377e7920ca2a1e2ffed",
+  "Assets/Prefabs/Effect/HitImpact_Spikes.png.meta": "d7ec308b056bf6bd9e7be359625cc344e8e07543da45106969fc1268a8c0cdeb",
+  "Assets/Prefabs/Effect/HitImpact_Core.png": "cd8f70c435a0a7835cb2fdd7def080c45d8e65d469fe4ff55c4097550f9d6072",
+  "Assets/Prefabs/Effect/HitImpact_Core.png.meta": "c013c821097dc8b65bd147048c52fcf465207f6347f57c129ff9c72f6da9316e",
+  "Assets/Prefabs/Effect/HitImpact_Outline.png": "22f195c86a4c453a02d0a1420228cec9d3c22d521d7c48b2c4982d015b83d0ca",
+  "Assets/Prefabs/Effect/HitImpact_Outline.png.meta": "3924ba874b4e40801471788db93c13a57a4ba29e559c8745b4ca0ead1bf2eee1",
+  "Assets/Prefabs/Effect/HitImpact_Pixel.png": "82e8394a3122deb48992b7c6df384cba4b04bc389b776f3d26100c390815e091",
+  "Assets/Prefabs/Effect/HitImpact_Pixel.png.meta": "06b7165a2185ba187dd03b59dd5213181b53335c6a5ac7436c98a557cde0dd5d",
+  "Reports/HitImpactEffect_사용설명서.txt": "7319ed88dd0eb88cd3c7a62967bec398bee7db5de8cd696b55eaeda889c7cf3c"
+}

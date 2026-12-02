@@ -6151,7 +6151,7 @@ MonoBehaviour:
   battleRelicDataList: []
   initialEndTimerCycles: 15
   remainingEndTimerCycles: 15
-  currentEndTimerTick: 13
+  currentEndTimerTick: 0
   endStageBattleData: {fileID: 0}
   endStageBattleSceneName: BattleScene
 --- !u!4 &47045692
@@ -6573,6 +6573,7 @@ MonoBehaviour:
   itemConfirmIntensity: 1
   boardManager: {fileID: 1009230094}
   pieceManager: {fileID: 1157817762}
+  battleEffectManager: {fileID: 0}
   battleSkillManager: {fileID: 19103682}
   uniqueSkillDatabase: {fileID: 11400000, guid: 6753e075e2032a14a9ddf77741a0e3bb, type: 2}
   battleItemManager: {fileID: 500334404}
@@ -177414,7 +177415,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f1f24c589525b247a0915d1fbb90a01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EventSceneController
-  eventSceneData: {fileID: 11400000, guid: 634223ff18f6dff428e9c88c533a145c, type: 2}
+  eventSceneData: {fileID: 11400000, guid: 23a713f253464744ba85f173d66e174e, type: 2}
   backgroundManager: {fileID: 1113883777}
   eventSceneSequenceController: {fileID: 1557539796}
   startAutomatically: 1
@@ -244383,6 +244384,53 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &896512340001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 686304258}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5847fa1b080548f9ab214a5e424863c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GlossyFloorReflection
+  receiverRoot: {fileID: 686304259}
+  receiverSprite: {fileID: 21300000, guid: a56c1c8d209ce5b4db61532611c1e758, type: 3}
+  activationRoot: {fileID: 2141595316}
+  reflectionMaterial: {fileID: 2100000, guid: ce72d7c5a9214c91aea86a17ea362846, type: 2}
+  enableReflection: 1
+  useMaterialAppearance: 1
+  reflectionStrength: 0.6
+  reflectionTint: {r: 1, g: 1, b: 1, a: 1}
+  reflectionFade: 0
+  overridePieceStrength: 0
+  pieceReflectionStrength: 0.6
+  pieceBlurStrength: 0.035
+  pieceFadeStrength: 1
+  pieceReflectionOffset: {x: 0, y: 0.08}
+  tileReflectionStrength: 0.6
+  tileBlurStrength: 0.035
+  tileFadeStrength: 0.8
+  tileDownwardOffset: 0.16
+  tileSideMask: 0.12
+  globalReflectionOffset: {x: 0, y: 0}
+  tileReflectionOffset: {x: 0, y: 0}
+  individualReflectionOffsets: []
+  floorDrop: 0.12
+  reflectionOffset: {x: 0, y: 0}
+  reflectionScale: {x: 1, y: 1}
+  includePieces: 1
+  includeBoardTiles: 1
+  targetRoot: {fileID: 2141595317}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  pieceGroundOffset: {x: 0, y: 0}
+  useVisualFoot: 1
+  includeObjects: []
+  excludeObjects: []
 --- !u!1001 &1999576060240395041
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -245149,50 +245197,3 @@ SceneRoots:
   - {fileID: 8971723612533458384}
   - {fileID: 2628059346661828670}
   - {fileID: 1545515859}
---- !u!114 &896512340001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 686304258}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5847fa1b080548f9ab214a5e424863c5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GlossyFloorReflection
-  receiverRoot: {fileID: 686304259}
-  receiverSprite: {fileID: 21300000, guid: a56c1c8d209ce5b4db61532611c1e758, type: 3}
-  activationRoot: {fileID: 2141595316}
-  reflectionMaterial: {fileID: 2100000, guid: ce72d7c5a9214c91aea86a17ea362846, type: 2}
-  enableReflection: 1
-  useMaterialAppearance: 1
-  reflectionStrength: 0.6
-  reflectionTint: {r: 1, g: 1, b: 1, a: 1}
-  reflectionFade: 0
-  overridePieceStrength: 0
-  pieceReflectionStrength: 0.6
-  pieceBlurStrength: 0.025
-  pieceFadeStrength: 0.75
-  pieceReflectionOffset: {x: 0, y: 0.08}
-  tileReflectionStrength: 0.35
-  tileBlurStrength: 0.012
-  tileFadeStrength: 0.8
-  tileDownwardOffset: 0.025
-  tileSideMask: 0.12
-  globalReflectionOffset: {x: 0, y: 0}
-  tileReflectionOffset: {x: 0, y: 0}
-  individualReflectionOffsets: []
-  floorDrop: 0.12
-  reflectionOffset: {x: 0, y: 0}
-  reflectionScale: {x: 1, y: 1}
-  includePieces: 1
-  includeBoardTiles: 1
-  targetRoot: {fileID: 2141595317}
-  targetLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  pieceGroundOffset: {x: 0, y: 0}
-  useVisualFoot: 1
-  includeObjects: []
-  excludeObjects: []

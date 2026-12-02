@@ -241,6 +241,13 @@ MonoBehaviour:
     m_Localized: '!%!@%!#%!%!!!'
     m_Metadata:
       m_Items: []
+  - m_Id: 29352243908710400
+    m_Localized: 'Warning. Warning. The unit is out of control.
+
+      Classified
+      as a threat. Initiating countermeasures.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -107,6 +107,14 @@ public class TitleMenuController : MonoBehaviour
 
     [SerializeField, InspectorName("튜토리얼 선택창")]
     private TutorialChoicePopup tutorialChoicePopup;
+
+    // <변경부분>
+    // 새 게임 시작 시 RunState에 최초 저장할 플레이어 편성 데이터.
+    // 타이틀 Inspector에서 PieceFormationData 에셋을 연결한다.
+    [Header("새 게임 초기 피스 편성")]
+    [SerializeField, InspectorName("초기 플레이어 편성 데이터")]
+    private PieceFormationData initialPlayerFormationData;
+
     [SerializeField, InspectorName("부팅 컷씬")]
     private TextCutsceneData bootCutsceneData;
     [SerializeField, InspectorName("튜토리얼 생략 후 씬")]
@@ -297,16 +305,95 @@ public class TitleMenuController : MonoBehaviour
 
     private void OnTutorialChosen(bool playTutorial)
     {
-        if (isLoadingScene) return;
+        if (isLoadingScene)
+        {
+            return;
+        }
+
         isChoosingTutorial = false;
+
+        // <변경부분>
+        // 기존 런을 초기화하기 전에
+        // 최초 플레이어 편성 데이터가 정상인지 확인한다.
+        if (initialPlayerFormationData == null)
+        {
+            Debug.LogError(
+                "[TitleMenuController] 새 게임 시작 실패: " +
+                "초기 플레이어 편성 데이터가 연결되지 않았습니다."
+            );
+
+            return;
+        }
+
+        if (initialPlayerFormationData.spawnMode != PieceFormationSpawnMode.Manual ||
+            initialPlayerFormationData.IsValid() == false)
+        {
+            Debug.LogError(
+                "[TitleMenuController] 새 게임 시작 실패: " +
+                "유효한 Manual 모드의 초기 플레이어 편성이 필요합니다."
+            );
+
+            return;
+        }
+
+        // <변경부분>
+        // 기존 새 Run 초기화 및 엔드 타이머 설정은 유지한다.
         RunStateManager.ResetCurrentRun();
-        RunStateManager.SetNewRunEndTimer(initialEndTimerCycles, initialEndTimerTick, endStageBattleData, endStageBattleSceneName, endTimerDestination, endEventSceneData, endEventSceneName);
+
+        RunStateManager.SetNewRunEndTimer(
+            initialEndTimerCycles,
+            initialEndTimerTick,
+            endStageBattleData,
+            endStageBattleSceneName,
+            endTimerDestination,
+            endEventSceneData,
+            endEventSceneName
+        );
+
+        // <변경부분>
+        // 튜토리얼 진행 여부와 관계없이
+        // 새 게임 시작 시 최초 플레이어 편성을 RunState에 저장한다.
+        RunStateManager runStateManager =
+            RunStateManager.Instance;
+
+        if (runStateManager == null)
+        {
+            Debug.LogError(
+                "[TitleMenuController] 새 게임 시작 실패: " +
+                "RunStateManager가 생성되지 않았습니다."
+            );
+
+            return;
+        }
+
+        bool initialized =
+            runStateManager.EnsureInitialPlayerPiecesFromFormation(
+                initialPlayerFormationData
+            );
+
+        if (initialized == false)
+        {
+            Debug.LogError(
+                "[TitleMenuController] 새 게임 시작 실패: " +
+                "초기 플레이어 편성을 저장하지 못했습니다."
+            );
+
+            return;
+        }
+
+        Debug.Log(
+            "[TitleMenuController] 최초 플레이어 편성 준비 완료: " +
+            $"{runStateManager.GetPlayerPieceCount()}개"
+        );
+
+        // 기존 튜토리얼 Yes/No 분기 및 컷씬 설정 유지
         TextCutsceneRuntimeState.SetPendingCutsceneData(
             bootCutsceneData, playTutorial ? null : skipTutorialSceneName,
             playTutorial ? null : skipEventSceneData,
-            playTutorial ? null : skipWorldMapEventData);
-        isLoadingScene = true;
+            playTutorial ? null : skipWorldMapEventData
+        );
 
+        isLoadingScene = true;
 
         // 바로 Scene을 불러오지 않고
         // 전환 애니메이션부터 실행

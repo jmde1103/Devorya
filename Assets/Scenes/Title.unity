@@ -2273,6 +2273,7 @@ MonoBehaviour:
   playSceneName: TextCutsceneScene
   settingSceneName: BattleScenePVP
   tutorialChoicePopup: {fileID: 303407104}
+  initialPlayerFormationData: {fileID: 11400000, guid: d3c0789880d48474b911be9c62612dfd, type: 2}
   bootCutsceneData: {fileID: 11400000, guid: 60d19553bdec560458f799ec73c55f3f, type: 2}
   skipTutorialSceneName: EventScene
   skipEventSceneData: {fileID: 11400000, guid: afc30f9c001e16f45b988b1606ebdb45, type: 2}

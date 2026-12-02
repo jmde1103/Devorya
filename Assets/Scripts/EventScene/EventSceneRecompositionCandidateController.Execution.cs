@@ -119,16 +119,21 @@ public sealed partial class EventSceneRecompositionCandidateController
         executionCandidate.Tile.HideHighlight();
         if(SpineOf(executionSource)==null||SpineOf(executionCandidate.Piece)==null)throw new InvalidOperationException("Born visual missing");
         yield return Together(executionAnimations.PlayPieceBornAnimation(executionSource),
-            executionAnimations.PlayPieceBornAnimation(executionCandidate.Piece));
-        if(!transaction.Commit())throw new InvalidOperationException("RunState read-back verification failed");
-        transaction=null;previewBefore=null;executionCandidate=null;executionSource=null;execution=null;
-        LastExecutionResult="Committed";
-        SetProcessing(false);formation.SetRecompositionLock(false);
-        formation.RefreshAfterRecomposition();
+    executionAnimations.PlayPieceBornAnimation(executionCandidate.Piece));
+        if (!transaction.Commit()) throw new InvalidOperationException("RunState read-back verification failed");
+        transaction = null; previewBefore = null; executionCandidate = null; executionSource = null; execution = null;
+        LastExecutionResult = "Committed";
+        SetProcessing(false); formation.SetRecompositionLock(false);
+
+        // <변경부분>
+        // 재구성 연출과 RunState 저장이 모두 성공한 뒤
+        // 선택 중인 플레이어 피스를 자동으로 선택 해제한다.
+        // 다음 피스를 클릭했을 때 자리 교환이 발생하지 않도록 한다.
+        formation.ClearFormationSelectionAfterRecomposition();
     }
     public void CancelRecomposition()
     {
-        if(transaction==null && execution==null)return;
+        if (transaction==null && execution==null)return;
         if(execution!=null)StopCoroutine(execution);
         execution=null;
         foreach(var lane in executionLanes)if(lane!=null)StopCoroutine(lane);

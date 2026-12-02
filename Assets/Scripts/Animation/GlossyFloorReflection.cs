@@ -68,6 +68,7 @@ public sealed class GlossyFloorReflection : MonoBehaviour
  readonly List<Entry> entries=new List<Entry>();
  readonly Dictionary<Sprite,Mesh> spriteMeshes=new Dictionary<Sprite,Mesh>();
  readonly HashSet<Renderer> wanted=new HashSet<Renderer>();
+ readonly List<Transform> candidateReflectionRoots=new List<Transform>();
  readonly List<BackgroundTile> floorTiles=new List<BackgroundTile>();
  Texture2D floorMask; Matrix4x4 floorInverse; Vector4 floorRect;
  Transform frameOrigin, frameX, frameY; int floorLayer, floorOrder;
@@ -175,11 +176,20 @@ public sealed class GlossyFloorReflection : MonoBehaviour
   floorRect=new Vector4(minX-origin.X-.5f,minY-origin.Y-.5f,width,height);
  }
  bool Allowed(Renderer r){if((targetLayers.value&(1<<r.gameObject.layer))==0)return false;foreach(var x in excludeObjects)if(x==r)return false;return true;}
+ bool InSourceScope(Transform source){
+  if(!targetRoot||source.IsChildOf(targetRoot))return true;
+  foreach(var root in candidateReflectionRoots)if(root&&source.IsChildOf(root))return true;
+  return false;
+ }
  void Discover(){
   for(int i=entries.Count-1;i>=0;i--)if(!entries[i].proxy||!entries[i].source){Release(entries[i].proxy?entries[i].proxy.gameObject:null);entries[i].soft?.Dispose();entries.RemoveAt(i);}
   wanted.Clear();
+  candidateReflectionRoots.Clear();
+  foreach(var controller in FindObjectsByType<EventSceneRecompositionCandidateController>(FindObjectsSortMode.None))
+   if(controller.isActiveAndEnabled&&controller.gameObject.scene==gameObject.scene&&controller.ReflectionSourceRoot)
+    candidateReflectionRoots.Add(controller.ReflectionSourceRoot);
   if(includePieces)foreach(var p in FindObjectsByType<Piece>(FindObjectsSortMode.None)){
-   if(p.gameObject.scene!=gameObject.scene||(targetRoot&&!p.transform.IsChildOf(targetRoot)))continue;
+   if(p.gameObject.scene!=gameObject.scene||!InSourceScope(p.transform))continue;
    var sr=p.GetComponent<SpriteRenderer>();if(sr)Add(sr,p.transform,Vector2.zero,true);
    var root=p.transform.Find("SpineVisualRoot");
    if(root)foreach(var skeleton in root.GetComponentsInChildren<SkeletonRenderer>()){
@@ -187,7 +197,7 @@ public sealed class GlossyFloorReflection : MonoBehaviour
    }
   }
   if(includeBoardTiles)foreach(var tile in FindObjectsByType<Tile>(FindObjectsSortMode.None)){
-   if(tile.gameObject.scene!=gameObject.scene||(targetRoot&&!tile.transform.IsChildOf(targetRoot)))continue;
+   if(tile.gameObject.scene!=gameObject.scene||!InSourceScope(tile.transform))continue;
    var r=tile.GetComponent<SpriteRenderer>();if(r)Add(r,tile.transform,Vector2.zero,false,true);
   }
   foreach(var o in includeObjects)if(o!=null&&o.renderer)Add(o.renderer,o.groundAnchor?o.groundAnchor:o.renderer.transform,o.groundOffset,false);

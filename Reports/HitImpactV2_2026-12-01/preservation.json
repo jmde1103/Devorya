@@ -1,0 +1,24 @@
+{
+  "source": {
+    "baseline_count": 133,
+    "changed": [
+      "Assets/Editor/HitImpactEffectEditor.cs",
+      "Assets/Prefabs/Effect/HitImpactEffect.prefab",
+      "Assets/Scripts/Animation/HitImpactEffect.cs",
+      "Reports/HitImpactEffect_사용설명서.txt"
+    ],
+    "unexpected": []
+  },
+  "target": {
+    "baseline_count": 68,
+    "changed": [
+      "Assets/Editor/HitImpactEffectEditor.cs",
+      "Assets/Prefabs/Effect/HitImpactEffect.prefab",
+      "Assets/Scripts/Animation/HitImpactEffect.cs",
+      "Reports/HitImpactEffect_사용설명서.txt"
+    ],
+    "unexpected": []
+  },
+  "identical_production": true,
+  "old_guid_preserved": true
+}

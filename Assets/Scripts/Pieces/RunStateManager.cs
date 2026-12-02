@@ -683,6 +683,133 @@ public partial class RunStateManager : MonoBehaviour
         Debug.Log($"플레이어 기물 상태 저장 완료: {playerPieceRuntimeDataList.Count}개");
     }
 
+    // <변경부분>
+    // 새 Run 시작 시 PieceFormationData를 이용하여
+    // 최초 플레이어 피스 데이터를 생성한다.
+    //
+    // 이미 저장된 플레이어 피스가 있다면 덮어쓰지 않는다.
+    // 화면에 기물을 생성하지 않고 순수 런타임 데이터만 저장한다.
+    public bool EnsureInitialPlayerPiecesFromFormation(
+        PieceFormationData formationData)
+    {
+        // 기존 런 데이터가 있다면 그대로 유지한다.
+        if (HasPlayerPieceRuntimeData)
+        {
+            Debug.Log(
+                "[RunStateManager] 이미 플레이어 피스 데이터가 존재하여 " +
+                "초기 편성 생성을 생략합니다."
+            );
+
+            return true;
+        }
+
+        if (formationData == null)
+        {
+            Debug.LogError(
+                "[RunStateManager] 초기 편성 생성 실패: " +
+                "PieceFormationData가 연결되지 않았습니다."
+            );
+
+            return false;
+        }
+
+        // 최초 플레이어 편성은 수동 배치 데이터만 사용한다.
+        if (formationData.spawnMode != PieceFormationSpawnMode.Manual ||
+            formationData.IsValid() == false)
+        {
+            Debug.LogError(
+                "[RunStateManager] 초기 편성 생성 실패: " +
+                "유효한 Manual PieceFormationData가 필요합니다."
+            );
+
+            return false;
+        }
+
+        List<PlayerPieceRuntimeData> initialPieces =
+            new List<PlayerPieceRuntimeData>();
+
+        BattlePieceSpawnData[] spawnDataList =
+            formationData.spawnDataList;
+
+        for (int i = 0; i < spawnDataList.Length; i++)
+        {
+            BattlePieceSpawnData spawnData =
+                spawnDataList[i];
+
+            if (spawnData == null ||
+                spawnData.pieceData == null)
+            {
+                Debug.LogError(
+                    $"[RunStateManager] 초기 편성 {i}번 데이터가 올바르지 않습니다."
+                );
+
+                return false;
+            }
+
+            // 초기 런 편성에는 플레이어 진영 기물만 허용한다.
+            if (spawnData.team != PieceTeam.Player)
+            {
+                Debug.LogError(
+                    $"[RunStateManager] 초기 편성 {i}번 기물이 " +
+                    "플레이어 진영이 아닙니다."
+                );
+
+                return false;
+            }
+
+            // 기존 PieceData 기반 생성 함수를 재사용하여
+            // 타입, 능력, 이동 여부 및 기본 특성을 복원한다.
+            PlayerPieceRuntimeData runtimeData =
+                PlayerPieceRuntimeData.CreateFromPieceData(
+                    spawnData.pieceData,
+                    spawnData.isAbsorbedPlayerVisual
+                );
+
+            if (runtimeData == null)
+            {
+                Debug.LogError(
+                    $"[RunStateManager] 초기 편성 {i}번 런타임 데이터 생성 실패"
+                );
+
+                return false;
+            }
+
+            // 편성 데이터에 지정된 이동 가능 여부를 적용한다.
+            runtimeData.canMove =
+                spawnData.GetCanMove();
+
+            // 편성 데이터의 좌표를 최초 시작 위치로 저장한다.
+            runtimeData.formationX =
+                spawnData.x;
+
+            runtimeData.formationY =
+                spawnData.y;
+
+            initialPieces.Add(runtimeData);
+        }
+
+        if (initialPieces.Count == 0)
+        {
+            Debug.LogError(
+                "[RunStateManager] 초기 편성 생성 실패: " +
+                "저장할 플레이어 피스가 없습니다."
+            );
+
+            return false;
+        }
+
+        // 기존 런 저장 함수를 이용하여 복사본으로 저장한다.
+        SavePlayerPieces(initialPieces);
+
+        Debug.Log(
+            $"[RunStateManager] 최초 플레이어 편성 저장 완료: " +
+            $"{formationData.formationName} / " +
+            $"{initialPieces.Count}개"
+        );
+
+        return HasPlayerPieceRuntimeData;
+    }
+
     // <변경부분> 저장된 플레이어 기물 상태 복사본 반환
     public List<PlayerPieceRuntimeData> GetPlayerPiecesCopy()
     {

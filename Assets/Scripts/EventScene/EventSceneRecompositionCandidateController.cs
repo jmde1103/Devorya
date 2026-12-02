@@ -36,6 +36,8 @@ public sealed partial class EventSceneRecompositionCandidateController : MonoBeh
     private readonly List<EventSceneFormationIntroAnimator.FadeVisual> visuals =
         new List<EventSceneFormationIntroAnimator.FadeVisual>();
     private Transform generationRoot;
+    // Only the current display generation is eligible for floor reflections.
+    public Transform ReflectionSourceRoot => generationRoot;
     private Transform ownedRoot;
     private Piece source;
     private bool showTypeIcons = true;

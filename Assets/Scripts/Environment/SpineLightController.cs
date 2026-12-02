@@ -65,6 +65,23 @@ public class SpineLightController : MonoBehaviour
     }
 
 
+    // <변경부분>
+    // Spine 자체 애니메이션 외에도 외부 등장 연출에서
+    // Skeleton 전체 Alpha를 변경할 수 있다.
+    //
+    // UpdateComplete 이후에 Alpha가 변경되는 경우에도
+    // 실제 렌더링 전에 조명 밝기를 다시 동기화한다.
+    private void LateUpdate()
+    {
+        if (controlSlot == null)
+        {
+            CacheControlSlot();
+        }
+
+        ApplyCurrentSlotAlpha();
+    }
+
+
     private void OnDisable()
     {
         UnsubscribeCallbacks();
@@ -258,15 +275,22 @@ public class SpineLightController : MonoBehaviour
 
     private void ApplyCurrentSlotAlpha()
     {
-        if (controlSlot == null)
+        // <변경부분>
+        // Skeleton 또는 지정 슬롯을 찾을 수 없다면
+        // 이전 조명 밝기가 남지 않도록 0으로 처리한다.
+        if (skeletonRenderer == null ||
+            skeletonRenderer.Skeleton == null ||
+            controlSlot == null)
         {
+            ApplyIntensityToTargetLights(0f);
             return;
         }
 
 
+        // 기존 기능 유지:
+        // Inspector에서 지정한 Spine 슬롯의 Alpha.
         UnityEngine.Color slotColor =
             controlSlot.AppliedPose.GetColor();
-
 
         float slotAlpha =
             Mathf.Clamp01(
@@ -274,11 +298,28 @@ public class SpineLightController : MonoBehaviour
             );
 
 
+        // <변경부분>
+        // Battle / EventScene 등장 연출이 변경하는
+        // Skeleton 전체 Alpha도 반영한다.
+        UnityEngine.Color skeletonColor =
+            skeletonRenderer.Skeleton.GetColor();
+
+        float skeletonAlpha =
+            Mathf.Clamp01(
+                skeletonColor.a
+            );
+
+
+        // <변경부분>
+        // 슬롯과 Skeleton이 모두 표시되는 비율만큼
+        // Light2D 밝기를 조절한다.
+        float finalAlpha =
+            slotAlpha * skeletonAlpha;
+
         ApplyIntensityToTargetLights(
-            slotAlpha
+            finalAlpha
         );
     }
-
 
     private void ApplyIntensityToTargetLights(
         float slotAlpha)
