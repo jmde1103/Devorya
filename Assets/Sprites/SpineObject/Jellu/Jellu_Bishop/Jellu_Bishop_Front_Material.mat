@@ -41,7 +41,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 33c73f8d7cc27db46a73410e70047d66, type: 3}
+        m_Texture: {fileID: 2800000, guid: 62418d69e7ffc8a4e8f7c3301a64ef2c, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DiffuseRamp:
@@ -73,7 +73,7 @@ Material:
     - PixelSnap: 0
     - _BlendAmount: 0
     - _Brightness: 1
-    - _BumpScale: 0.15
+    - _BumpScale: 1
     - _Cull: 0
     - _CustomRenderQueue: 0
     - _Cutoff: 0.1
