@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageBattleData
   stageName: "\uD14C\uC2A4\uD2B8"
   description: 
-  eventSequenceData: {fileID: 11400000, guid: 8382ae96b94b3e346851a5dbd3ab5d2b, type: 2}
+  eventSequenceData: {fileID: 0}
   initialTypeIconDisplayMode: 0
   hideBattleUIOnStart: 1
   startAnnouncementType: 0
-  backgroundMapData: {fileID: 11400000, guid: 9d3487eb836a20b4db4dab527cb2b6be, type: 2}
+  backgroundMapData: {fileID: 11400000, guid: 52d7ad28d7271024ea9ecfda25e639b2, type: 2}
   forceEndTimerOnStart: 0
   forcedEndTimerTick: 18
   freezeEndTimerDuringBattle: 1
@@ -27,9 +27,10 @@ MonoBehaviour:
   checkerTileTypeB: 5
   playerDefeatCondition: 0
   enemyDefeatCondition: 0
-  playerFormationData: {fileID: 11400000, guid: 9e111b7b96c73834ea0cbd4f206095b3, type: 2}
+  playerFormationData: {fileID: 11400000, guid: d3c0789880d48474b911be9c62612dfd, type: 2}
   useRunStatePlayerPieces: 1
   savePlayerPiecesToRunState: 1
+  saveAbsorbedPiecesToCatalog: 1
   enemyFormationData: {fileID: 11400000, guid: 9e111b7b96c73834ea0cbd4f206095b3, type: 2}
   battleRewardData: {fileID: 0}
   victorySceneName: WorldMapScene

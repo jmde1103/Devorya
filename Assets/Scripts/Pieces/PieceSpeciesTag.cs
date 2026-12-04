@@ -6,5 +6,6 @@ public enum PieceSpeciesTag
 
     Devorya,
     Dummy,
-    Jellu
+    Jellu,
+    Mush
 }

@@ -1,0 +1,77 @@
+﻿HitImpactEffect V2 결과 보고 — 2026-12-03 마무리
+
+구현 및 선별 반영 완료. 본 보고서는 12월 1일 실행 검증과 12월 3일 파일 재확인을 구분한다.
+
+환경
+Codex: C:/Users/zntif/.codex/worktrees/shop-final-1105/Devorya
+codex/absorption-catalog / 38d787ce8925b83332808943683a87f6b7e86fa5
+본 프로젝트: C:/Users/zntif/OneDrive/Documents/GitHub/Devorya
+11.17-코덱스-병합-작업
+실행 검증 당시 HEAD: 8dc6706821197f2ba63d15057615ef0d65b8caf0
+12월 3일 현재 HEAD: 2bbc06b2f69e312f587ca14df5ddb7e774a6a2fe
+이후 사용자 노멀맵 작업을 보존했다. 타격 파일 31개(메타·설명서 포함)는 검증본 해시와 동일하며 재복사하지 않았다.
+작업자가 커밋·Push·전체 브랜치 병합·브랜치 변경을 수행하지 않았다.
+
+개선
+기존 고정 Sprite 4개 파편과 흑백 별 모양에서:
+흰 핵심광 + 금빛 이동 광선 9개 + 얇은 확장 링 + 이동 파편 18개 + 잔불 6개로 변경.
+기본 0.48초. 각 레이어의 수명과 소멸 시점을 분리했다.
+실제 ParticleSystem 3개와 전용 발광 셰이더, Additive/알파 재질을 사용한다.
+밝은 타일·어두운 타일에서 모두 확인했다. 파랑·빨강 전환도 확인했다.
+Unity 6에서 스프라이트 색·알파가 빠지던 문제는 인스턴스 PropertyBlock으로 해결했다.
+기존 프리팹 GUID, Spawn/Play/Completed, Root Scale 배율, 기존 흑백 리소스는 유지했다.
+
+변경 파일
+기존 수정 3개:
+Assets/Prefabs/Effect/HitImpactEffect.prefab
+Assets/Scripts/Animation/HitImpactEffect.cs
+Assets/Editor/HitImpactEffectEditor.cs
+신규:
+Assets/Scripts/Animation/HitImpactEffect.Luminous.cs
+Assets/Shaders/HitImpactEnergy.shader
+Assets/Prefabs/Effect/HitImpactV2_{Glow,Ring,Flash,Bolt,Spark}.png
+Assets/Prefabs/Effect/HitImpactV2_{Energy,Glow,RadialStreaks,SparkBurst,EmberAfterglow}.mat
+각 .meta 포함. 기존 메타 3개는 원본과 동일.
+사용설명서: Reports/HitImpactEffect_사용설명서.txt
+소스 전용 생성·검사 도구: Assets/Editor/HitImpactV2Development.cs
+본 프로젝트의 임시 검사 스크립트는 검사 후 제거했다.
+소스에 초기 작업 중 생성한 Bolt.mat/Spark.mat이 남아 있으나 최종 의존성이 아니므로 본 프로젝트로 반영하지 않았다.
+
+실제 검사 — 2026-12-01
+Codex 58 PASS / 본 프로젝트 58 PASS, 각각의 Unity에서 실행.
+C# 및 타격 셰이더 오류 없음. 연결 Renderer 재질 검사 통과.
+실제 Jellu/Devorya Spine 기물과 밝고 어두운 타일을 임시 검사 씬에서 렌더링했다.
+기존 게임 씬 파일은 저장하거나 수정하지 않았다.
+단일·5회 재사용·8개 동시 Spawn, 완료 후 삭제, 비활성화 재사용, Completed 1회 호출 검사.
+Root Scale 0.5/1/2배, 호출 배율, 월드 접촉 좌표, 방향, 색/알파 전달 검사.
+실제 파티클 외향 이동 및 최종 입자 소멸 후 완료 검사.
+Inspector PreviewRenderUtility의 별도 인스턴스와 파티클 재생·렌더링 검사.
+1280x720 캡처, 1920x1080 Game View, Orthographic Size 1/1.5/2 캡처.
+100회 Play+전체 시간 진행 CPU 표본: Codex 8.7374ms, 본 프로젝트 7.5128ms.
+이는 렌더링 GPU 성능이나 실제 프레임 시간 측정이 아니다.
+최대 생성 입자 33개, 피크 렌더러 7개. 실제 Draw Call/메모리 장기 누수/모바일 성능은 미측정.
+
+보존
+반영 당시 기존 변경 파일 133개(Codex), 68개(본 프로젝트)를 해시 비교.
+허용한 타격 파일·설명서 외 기존 파일 변경 0.
+Scene, 사용자 UI Override, 방어막, 반사, 전투 로직, URP/조명 설정 변경 없음.
+preservation.json과 transplant.json 참조.
+12월 3일 추가 확인: 본 프로젝트 작업 트리 시작 시 clean, 타격 파일 해시 모두 유지.
+이후 노멀맵 커밋 위에서 Play 검사를 다시 수행한 것으로 보고하지 않는다.
+
+영상과 시각적 차이
+Codex Reports/HitImpactV2_2026-12-01/BeforeAfter.mp4 및 .gif: 동일 카메라 전후 비교.
+Stages.jpg: 섬광/피크/확장/잔불/소멸.
+ReferenceComparison.jpg: 레퍼런스 첫 가시 프레임을 타격 시작으로 정렬.
+Closeup.png, Captures/Colors.png, Scale_0~2.png, InspectorPreview.png.
+본 프로젝트 Captures/GameView.png는 본 프로젝트에서 직접 촬영했다.
+레퍼런스보다 링을 얇게, 범위를 한 기물 중심으로 제한했다. 참조 영상과 동일한 복제는 아니다.
+레퍼런스의 큰 후광·긴 번개 꼬리보다는 간결한 연출이며 최종 미술 선호는 사용자 확인이 필요하다.
+전체 전투 흐름 회귀, 실제 공격 연결, 모바일 빌드는 이번 검사 범위가 아니다.
+
+최종 설정
+Root Scale 0.65 / duration 0.48 / luminous ON
+Burst (1,.43,.055,1), Core (1,.95,.8,1), Accent (1,.14,.012,1)
+streakCount 9 / sparkCount 18 / emberCount 6 / spread 1 / haloStrength .65
+playOnEnable ON / finishMode Disable / rotationDegrees 12
+상세 사용법과 파일 이동 의존성은 한국어 사용설명서 참조.

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08ed7db2f7c3c7a4e9cdba94d9f9cd66, type: 3}
+  m_Name: PieceData_MushRook
+  m_EditorClassIdentifier: Assembly-CSharp::PieceData
+  pieceId: Mush Rook
+  displayName: "\uCD08\uB85D \uBA38\uC288"
+  description: 
+  pieceType: 1
+  uniqueSkill: 0
+  canMove: 1
+  localizedDisplayName:
+    m_TableReference:
+      m_TableCollectionName: GUID:3da085b14ba58a842a7539fa9d240498
+    m_TableEntryReference:
+      m_KeyId: 32698406389026816
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  localizedDescription:
+    m_TableReference:
+      m_TableCollectionName: GUID:3da085b14ba58a842a7539fa9d240498
+    m_TableEntryReference:
+      m_KeyId: 32698406498078720
+      m_Key: 
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+    m_LocalVariables: []
+  speciesTags: 04000000
+  defaultGeneralSkills: []
+  playerSprite: {fileID: 0}
+  enemySprite: {fileID: 0}
+  neutralSprite: {fileID: 0}
+  absorbedPlayerBackSprite: {fileID: 0}
+  playerSpineVisualPrefab: {fileID: 8305647811508644883, guid: f18da0d801a10f748969c15426fd1cf1, type: 3}
+  enemySpineVisualPrefab: {fileID: 6522949759403684531, guid: 9e45d44a07061054abda0a52d8419a73, type: 3}
+  neutralSpineVisualPrefab: {fileID: 6522949759403684531, guid: 9e45d44a07061054abda0a52d8419a73, type: 3}
+  absorbedPlayerBackSpineVisualPrefab: {fileID: 8305647811508644883, guid: f18da0d801a10f748969c15426fd1cf1, type: 3}
+  playerStatusSprite: {fileID: 0}
+  enemyStatusSprite: {fileID: 0}
+  neutralStatusSprite: {fileID: 0}
+  absorbedPlayerStatusSprite: {fileID: 0}
+  typeIconPosition: {x: 0.32, y: 0.4, z: 0}
+  fieldStatusEffectPosition: {x: -0.2, y: 0.15, z: 0}
+  speechBubbleOffsetY: 0
+  references:
+    version: 2
+    RefIds: []

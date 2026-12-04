@@ -14,7 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PieceFormationData
   formationName: "\uD29C\uD1A0\uB9AC\uC5BC"
   description: 
-  spawnMode: 2
+  spawnMode: 1
   spawnDataList: []
   randomPieceCount: 5
-  randomPieceEntries: []
+  randomPieceEntries:
+  - pieceData: {fileID: 11400000, guid: 86e3c6cb43c037a479630da97dcb6663, type: 2}
+    weight: 100
+  - pieceData: {fileID: 11400000, guid: 016d55d88ea5b4049acfef52d2f4f077, type: 2}
+    weight: 100
