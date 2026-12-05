@@ -33,6 +33,43 @@ public class EventSceneFormationIntroAnimator : MonoBehaviour
     private int battleTilesPerWave = 2;
 
     // <변경부분>
+    // BattleScene 타일 낙하 시 적용할 가속도 커브.
+    //
+    // 기본값은 Ease In Quad 형태로,
+    // 처음에는 천천히 움직이다가
+    // 낙하하면서 점점 속도가 빨라진다.
+    //
+    // Inspector에서 커브를 직접 수정할 수 있다.
+    [SerializeField]
+    [InspectorName("Tile Fall Curve")]
+    private AnimationCurve battleTileFallCurve =
+        new AnimationCurve(
+            new Keyframe(0f, 0f, 0f, 0f),
+            new Keyframe(1f, 1f, 2f, 2f)
+        );
+
+    // <변경부분>
+    // BattleScene 타일 낙하 후 목표 위치를 지나치는
+    // 거리의 비율. Tile Drop Height를 기준으로 계산한다.
+    [SerializeField, Range(0f, 1f)]
+    [InspectorName("Tile Overshoot Ratio")]
+    private float battleTileOvershootRatio = 0.18f;
+
+    // <변경부분>
+    // 타일 낙하 후 반동으로 다시 올라오는 거리의 비율.
+    [SerializeField, Range(0f, 1f)]
+    [InspectorName("Tile Rebound Ratio")]
+    private float battleTileReboundRatio = 0.07f;
+
+    // <변경부분>
+    // 타일이 목표 위치를 지나친 후
+    // 반동을 거쳐 최종 위치에 안착하는 시간.
+    // 0이면 기존 타일 낙하 연출을 사용한다.
+    [SerializeField, Min(0f)]
+    [InspectorName("Tile Settle Duration")]
+    private float battleTileSettleDuration = 0.18f;
+
+    // <변경부분>
     // BattleScene에서 기물이 하나씩 등장하기 시작하는 간격.
     // EventScene의 기물 동시 등장에는 영향을 주지 않는다.
     [Header("Battle Piece Intro")]
@@ -273,11 +310,39 @@ public class EventSceneFormationIntroAnimator : MonoBehaviour
             : 1;
 
         int tileWaveCount = Mathf.CeilToInt(
-            tileVisuals.Count / (float)tilesPerWave
-        );
+      tileVisuals.Count / (float)tilesPerWave
+  );
 
+        // <변경부분>
+        // BattleScene에서만 낙하 후 반동 및 정착 시간을 적용한다.
+        // EventScene 편성 보드는 기존 등장 연출을 유지한다.
+        float settleDuration = separatePieceTeams
+            ? Mathf.Max(0f, battleTileSettleDuration)
+            : 0f;
+
+        // <변경부분>
+        // 타일의 기존 낙하 높이를 기준으로
+        // 목표 위치 초과 거리와 반동 거리를 계산한다.
+        float overshootHeight =
+            tileDropHeight *
+            Mathf.Clamp01(battleTileOvershootRatio);
+
+        float reboundHeight =
+            tileDropHeight *
+            Mathf.Clamp01(battleTileReboundRatio);
+
+        bool useTileSettle =
+            settleDuration > 0f &&
+            tileDropHeight > 0f &&
+            (overshootHeight > 0f || reboundHeight > 0f);
+
+        // <변경부분>
+        // 마지막 타일의 반동 및 정착까지 완료되어야
+        // 다음 기물 등장 연출을 시작하도록 한다.
         float totalTileDuration =
-            (tileWaveCount - 1) * stagger + tileDuration;
+            (tileWaveCount - 1) * stagger +
+            tileDuration +
+            (useTileSettle ? settleDuration : 0f);
 
         float elapsed = 0f;
 
@@ -297,17 +362,111 @@ public class EventSceneFormationIntroAnimator : MonoBehaviour
 
                 float startTime = waveIndex * stagger;
 
+                // <변경부분>
+                // 각 타일의 개별 애니메이션 진행 시간.
+                float localElapsed = elapsed - startTime;
+
                 float t = Mathf.Clamp01(
-                    (elapsed - startTime) / tileDuration
+                    localElapsed / tileDuration
                 );
 
                 float eased = t * t * (3f - 2f * t);
 
+                // 기존 타일 페이드인 방식은 그대로 유지한다.
                 tileVisuals[i].SetAlpha(eased);
 
-                tileVisuals[i].SetDrop(
-                    tileDropHeight * (1f - eased)
-                );
+                // <변경부분>
+                // BattleScene 타일의 낙하 위치에만
+                // 별도의 가속도 커브를 적용한다.
+                //
+                // EventScene 편성 보드에서는
+                // 기존 SmoothStep 방식을 그대로 유지한다.
+                float fallProgress = eased;
+
+                if (separatePieceTeams)
+                {
+                    // 커브가 비어 있을 경우에도
+                    // 기본 중력 가속 형태를 사용한다.
+                    fallProgress = t * t;
+
+                    if (battleTileFallCurve != null &&
+                        battleTileFallCurve.length >= 2)
+                    {
+                        fallProgress = Mathf.Clamp01(
+                            battleTileFallCurve.Evaluate(t)
+                        );
+                    }
+
+                    // 커브 설정과 관계없이
+                    // 시작 위치와 최종 낙하 위치를 보장한다.
+                    if (t <= 0f)
+                    {
+                        fallProgress = 0f;
+                    }
+                    else if (t >= 1f)
+                    {
+                        fallProgress = 1f;
+                    }
+                }
+
+                // <변경부분>
+                // 반동 연출이 비활성화된 경우에도
+                // BattleScene의 낙하 가속도는 유지한다.
+                float dropOffset =
+                    tileDropHeight * (1f - fallProgress);
+
+                if (useTileSettle)
+                {
+                    if (localElapsed < tileDuration)
+                    {
+                        // 1단계:
+                        // 위에서 점점 가속하며 내려오다가
+                        // 목표 위치보다 조금 더 아래까지 이동한다.
+                        dropOffset = Mathf.Lerp(
+                            tileDropHeight,
+                            -overshootHeight,
+                            fallProgress
+                        );
+                    }
+                    else
+                    {
+                        float settleT = Mathf.Clamp01(
+                            (localElapsed - tileDuration) /
+                            settleDuration
+                        );
+
+                        if (settleT < 0.5f)
+                        {
+                            // 2단계:
+                            // 낙하 반동으로 목표 위치보다
+                            // 살짝 위까지 올라온다.
+                            float reboundT =
+                                settleT / 0.5f;
+
+                            dropOffset = Mathf.SmoothStep(
+                                -overshootHeight,
+                                reboundHeight,
+                                reboundT
+                            );
+                        }
+                        else
+                        {
+                            // 3단계:
+                            // 반동이 끝나면 원래 타일 위치로
+                            // 부드럽게 내려와 정착한다.
+                            float finalT =
+                                (settleT - 0.5f) / 0.5f;
+
+                            dropOffset = Mathf.SmoothStep(
+                                reboundHeight,
+                                0f,
+                                finalT
+                            );
+                        }
+                    }
+                }
+
+                tileVisuals[i].SetDrop(dropOffset);
             }
 
             yield return null;
@@ -332,29 +491,17 @@ public class EventSceneFormationIntroAnimator : MonoBehaviour
         }
 
         // <변경부분>
-        // BattleScene은 Player 기물의 Born을 하나씩 시작한 뒤
-        // Enemy / Neutral 기물의 Born을 하나씩 시작한다.
+        // BattleScene은 Player와 Enemy / Neutral 진영의
+        // 기물 Born 애니메이션을 동시에 시작한다.
+        //
+        // 각 진영 내부의 기물별 등장 간격은 유지하며,
+        // 양쪽 진영의 모든 Born이 끝날 때까지 대기한다.
         //
         // EventScene은 기존의 전체 기물 동시 페이드인을 유지한다.
         if (separatePieceTeams)
         {
             yield return PlayPieceBornGroupRoutine(
-                playerPieceVisuals
-            );
-
-            // <변경부분>
-            // 플레이어 진영의 Born이 모두 끝난 후
-            // 상대 진영의 Born 시작 전 간격을 둔다.
-            if (playerPieceVisuals.Count > 0 &&
-                opponentPieceVisuals.Count > 0 &&
-                teamFadeInterval > 0f)
-            {
-                yield return new WaitForSecondsRealtime(
-                    teamFadeInterval
-                );
-            }
-
-            yield return PlayPieceBornGroupRoutine(
+                playerPieceVisuals,
                 opponentPieceVisuals
             );
         }
@@ -429,16 +576,40 @@ public class EventSceneFormationIntroAnimator : MonoBehaviour
     // <변경부분>
     // BattleScene 전용 기물 Born 등장 연출.
     //
-    // 기물마다 일정한 간격으로 Born을 시작한다.
+    // Player와 Enemy / Neutral 진영에서
+    // 같은 순번의 기물을 동일한 프레임에 등장시킨다.
+    //
+    // 각 진영 내부의 기물별 등장 간격은 유지한다.
     // 각 기물의 Born은 기존 Spine Controller가 관리하며
     // Born 완료 후 Idle로 복귀한다.
     //
     // 모든 기물의 Born이 끝나야 다음 전투 단계로 진행한다.
     // EventScene에서는 이 함수를 사용하지 않는다.
     private IEnumerator PlayPieceBornGroupRoutine(
-        List<FadeVisual> visuals)
+        List<FadeVisual> playerVisuals,
+        List<FadeVisual> opponentVisuals)
     {
-        if (visuals == null || visuals.Count == 0)
+        // <변경부분>
+        // 양쪽 진영의 기물 수를 각각 확인한다.
+        int playerCount =
+            playerVisuals != null
+                ? playerVisuals.Count
+                : 0;
+
+        int opponentCount =
+            opponentVisuals != null
+                ? opponentVisuals.Count
+                : 0;
+
+        // <변경부분>
+        // 양쪽 진영의 기물 수가 다를 수 있으므로
+        // 기물이 더 많은 진영을 기준으로 반복한다.
+        int waveCount = Mathf.Max(
+            playerCount,
+            opponentCount
+        );
+
+        if (waveCount == 0)
         {
             yield break;
         }
@@ -449,34 +620,65 @@ public class EventSceneFormationIntroAnimator : MonoBehaviour
         );
 
         List<Coroutine> groupCoroutines =
-            new List<Coroutine>(visuals.Count);
-
-        for (int i = 0; i < visuals.Count; i++)
-        {
-            // <변경부분>
-            // 기물별 Born을 독립적으로 시작하여
-            // 앞 기물의 Born 도중 다음 기물도 등장할 수 있다.
-            Coroutine bornCoroutine = StartCoroutine(
-                PlaySinglePieceBornRoutine(visuals[i])
+            new List<Coroutine>(
+                playerCount + opponentCount
             );
 
-            if (bornCoroutine != null)
+        for (int i = 0; i < waveCount; i++)
+        {
+            // <변경부분>
+            // 현재 순번의 Player 기물을 등장시킨다.
+            if (i < playerCount)
             {
-                groupCoroutines.Add(bornCoroutine);
-                activeBornCoroutines.Add(bornCoroutine);
+                Coroutine bornCoroutine = StartCoroutine(
+                    PlaySinglePieceBornRoutine(
+                        playerVisuals[i]
+                    )
+                );
+
+                if (bornCoroutine != null)
+                {
+                    groupCoroutines.Add(bornCoroutine);
+                    activeBornCoroutines.Add(bornCoroutine);
+                }
             }
 
             // <변경부분>
-            // 마지막 기물 이후에는 불필요한 간격을 추가하지 않는다.
-            if (i < visuals.Count - 1 && stagger > 0f)
+            // 같은 프레임에서 현재 순번의
+            // Enemy / Neutral 기물도 함께 등장시킨다.
+            if (i < opponentCount)
             {
-                yield return new WaitForSecondsRealtime(stagger);
+                Coroutine bornCoroutine = StartCoroutine(
+                    PlaySinglePieceBornRoutine(
+                        opponentVisuals[i]
+                    )
+                );
+
+                if (bornCoroutine != null)
+                {
+                    groupCoroutines.Add(bornCoroutine);
+                    activeBornCoroutines.Add(bornCoroutine);
+                }
+            }
+
+            // <변경부분>
+            // 양쪽 진영의 기물을 동시에 시작한 후
+            // 다음 기물 등장까지 기존 간격만큼 대기한다.
+            //
+            // 마지막 Wave 이후에는
+            // 불필요한 간격을 추가하지 않는다.
+            if (i < waveCount - 1 && stagger > 0f)
+            {
+                yield return new WaitForSecondsRealtime(
+                    stagger
+                );
             }
         }
 
         // <변경부분>
-        // Born 시작 시간은 서로 달라도,
-        // 실제 종료는 모든 Born이 완료된 뒤에 처리한다.
+        // 양쪽 진영의 모든 Born 애니메이션이
+        // 완료될 때까지 대기한다.
+        //
         // BattleSetupManager의 전투 입력 잠금이 유지된다.
         for (int i = 0; i < groupCoroutines.Count; i++)
         {

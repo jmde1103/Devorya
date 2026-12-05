@@ -31,7 +31,7 @@ MonoBehaviour:
   useRunStatePlayerPieces: 1
   savePlayerPiecesToRunState: 1
   saveAbsorbedPiecesToCatalog: 1
-  enemyFormationData: {fileID: 11400000, guid: 9e111b7b96c73834ea0cbd4f206095b3, type: 2}
+  enemyFormationData: {fileID: 11400000, guid: 6d798681c3d4c4647b07def21a8e7b28, type: 2}
   battleRewardData: {fileID: 0}
   victorySceneName: WorldMapScene
   victoryCutsceneData: {fileID: 0}
