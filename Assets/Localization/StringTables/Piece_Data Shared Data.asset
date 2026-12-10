@@ -151,6 +151,14 @@ MonoBehaviour:
     m_Key: piece.mush rook.description
     m_Metadata:
       m_Items: []
+  - m_Id: 33351871561863168
+    m_Key: piece.mush bishop.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33351871633166336
+    m_Key: piece.mush bishop.description
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
