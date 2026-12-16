@@ -2871,6 +2871,29 @@ attacker.PlayAttackRoutine(
     //
     // 지속 흔들림 중 시간제 Shake가 요청되면
     // 기존 지속 효과를 유지한다.
+    // <변경부분>
+    // 보스 착지 등 외부 연출 시스템에서
+    // 기존 Screen Shake 기능을 재사용한다.
+
+    public void PlayExternalScreenShake(
+        float duration,
+        float strength)
+    {
+        if (!isActiveAndEnabled ||
+            duration <= 0f ||
+            strength <= 0f)
+        {
+            return;
+        }
+
+        StartCameraShake(
+            duration,
+            strength,
+            false
+        );
+    }
+
+
     private void StartCameraShake(
         float duration,
         float strength,

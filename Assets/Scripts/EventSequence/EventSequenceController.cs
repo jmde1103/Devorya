@@ -1770,6 +1770,29 @@ public partial class EventSequenceController : MonoBehaviour
     //
     // 이미 흔들리고 있다면 기존 흔들림을 종료하고
     // 원래 위치로 복원한 다음 새 흔들림을 시작한다.
+    // <변경부분>
+    // 보스 착지 등 외부 연출 시스템에서
+    // 기존 Screen Shake 기능을 재사용한다.
+
+    public void PlayExternalScreenShake(
+        float duration,
+        float strength)
+    {
+        if (!isActiveAndEnabled ||
+            duration <= 0f ||
+            strength <= 0f)
+        {
+            return;
+        }
+
+        StartCameraShake(
+            duration,
+            strength,
+            false
+        );
+    }
+
+
     private void StartCameraShake(
       float duration,
       float strength,
