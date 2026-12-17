@@ -33,6 +33,18 @@ public class BattleTileImpactWave : MonoBehaviour
     private EventSceneFormationIntroAnimator formationIntro;
 
 
+    // <변경부분>
+    // 배경 타일 및 장식물 충격파 Controller.
+    //
+    // 연결하지 않으면 기존 배틀 타일 충격파만 실행한다.
+
+    [SerializeField]
+    private BackgroundImpactWave backgroundImpactWave;
+
+    [SerializeField]
+    private bool affectBackgroundTiles = false;
+
+
     // =====================================================
     // Preview Safety
     // =====================================================
@@ -121,6 +133,15 @@ public class BattleTileImpactWave : MonoBehaviour
     private int startFrame;
 
     private int playbackVersion;
+
+
+    // <변경부분>
+    // 현재 배틀 충격파에서 실행한 배경 충격파만 관리한다.
+
+    private BackgroundImpactWave activeBackgroundWave;
+
+    private int backgroundWaveVersion;
+
 
     public bool IsPlaying { get; private set; }
 
@@ -499,7 +520,40 @@ public class BattleTileImpactWave : MonoBehaviour
             }
         }
 
-        if (activeTiles.Count == 0)
+        // <변경부분>
+        // 배틀 타일이 아직 움직이지 않은 상태에서
+        // 배경 충격파의 대상과 전달 시간을 계산한다.
+
+        activeBackgroundWave = null;
+
+        backgroundWaveVersion = 0;
+
+        if (affectBackgroundTiles &&
+            backgroundImpactWave != null)
+        {
+            if (backgroundImpactWave.TryBeginBoardWave(
+                    boardManager,
+                    occupiedArea,
+                    affectOccupiedTiles,
+                    waveInterval,
+                    distanceFalloff,
+                    minimumStrength,
+                    out int newBackgroundVersion))
+            {
+                activeBackgroundWave =
+                    backgroundImpactWave;
+
+                backgroundWaveVersion =
+                    newBackgroundVersion;
+            }
+        }
+
+
+        // 배틀 타일 또는 배경 타일 중
+        // 하나라도 반응할 대상이 있으면 실행한다.
+
+        if (activeTiles.Count == 0 &&
+            activeBackgroundWave == null)
         {
             return false;
         }
@@ -657,6 +711,36 @@ public class BattleTileImpactWave : MonoBehaviour
             }
         }
 
+        // <변경부분>
+        // 배경 충격파에도 현재 배틀 타일과
+        // 동일한 재생 시간, 높이, Bounce Curve를 전달한다.
+        //
+        // 배틀 타일의 반동이 먼저 종료되더라도
+        // 배경 충격파가 끝날 때까지 재생을 유지한다.
+
+        if (activeBackgroundWave != null)
+        {
+            bool backgroundPlaying =
+                activeBackgroundWave.AdvanceLinkedWave(
+                    backgroundWaveVersion,
+                    elapsedTime,
+                    duration,
+                    waveHeight,
+                    bounceCurve
+                );
+
+            if (backgroundPlaying)
+            {
+                hasPendingTile = true;
+            }
+            else
+            {
+                activeBackgroundWave = null;
+
+                backgroundWaveVersion = 0;
+            }
+        }
+
         if (!hasPendingTile)
         {
             StopAndRestore();
@@ -750,6 +834,27 @@ public class BattleTileImpactWave : MonoBehaviour
         }
 
         activeTiles.Clear();
+
+
+        // <변경부분>
+        // 현재 배틀 충격파에서 실행한
+        // 배경 충격파만 종료한다.
+        //
+        // 독립적으로 실행한 다른 배경 연출은
+        // 건드리지 않는다.
+
+        if (activeBackgroundWave != null &&
+            backgroundWaveVersion != 0)
+        {
+            activeBackgroundWave.StopAndRestore(
+                backgroundWaveVersion
+            );
+        }
+
+        activeBackgroundWave = null;
+
+        backgroundWaveVersion = 0;
+
 
         elapsedTime = 0f;
 
