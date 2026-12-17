@@ -27,6 +27,16 @@ public class BattleSetupManager : MonoBehaviour
     [SerializeField] private PieceManager pieceManager;
     [SerializeField] private BattleManager battleManager;
 
+    // <변경부분>
+    // 현재 스테이지의 보스 데이터 준비 및
+    // 보스 인스턴스를 관리하는 컨트롤러.
+    //
+    // 일반 전투에서는 연결되지 않아도 정상 진행한다.
+    // 보스 전투에서는 반드시 연결되어 있어야 한다.
+
+    [SerializeField]
+    private BossBattleController bossBattleController;
+
     // <변경부분> StageBattleData에 연결된 BackgroundMapData를
     // 실제 BattleScene 배경으로 불러올 BackgroundManager.
     [SerializeField]
@@ -217,6 +227,32 @@ public class BattleSetupManager : MonoBehaviour
             return;
         }
 
+        // <변경부분>
+        // 현재 StageBattleData의 보스 전투 여부를
+        // 실제 기물 생성 및 전투 시작 전에 전달한다.
+        //
+        // 보스가 아직 생성되지 않았더라도
+        // 일반 Enemy 전멸에 따른 승리 판정을 사용하지 않는다.
+
+        if (battleManager != null)
+        {
+            battleManager.SetBossBattleMode(
+                stageBattleData.IsBossBattle
+            );
+
+            // 보스 데이터 및 필수 참조의 초기화가 실패했을 때
+            // 정상 전투 시작 루틴이 진행되지 않도록 한다.
+            //
+            // 정상 초기화가 완료되면 기존 Battle Intro 종료
+            // 루틴에서 이 잠금을 해제한다.
+
+            if (stageBattleData.IsBossBattle)
+            {
+                battleManager.SetBattleIntroActive(true);
+            }
+        }
+
+
         // 이번 전투에서 실제 RunState Player 기물을
         // 시작 편성으로 사용할 수 있는지 먼저 확정한다.
         bool useRunStatePlayerPiecesForSetup =
@@ -238,10 +274,10 @@ public class BattleSetupManager : MonoBehaviour
         }
 
         if (boardManager == null ||
-pieceManager == null ||
-battleManager == null ||
-backgroundManager == null ||
-battleEndFlowController == null)
+            pieceManager == null ||
+            battleManager == null ||
+            backgroundManager == null ||
+            battleEndFlowController == null)
         {
             Debug.LogError(
                 "BattleSetupManager 실패: " +
@@ -251,6 +287,62 @@ battleEndFlowController == null)
 
             return;
         }
+
+
+        // =====================================================
+        // Boss Battle Setup
+        // =====================================================
+
+        // <변경부분>
+        // 이전 초기화에서 남은 보스 인스턴스 및
+        // 준비 데이터를 정리한다.
+        //
+        // 일반 전투에서도 이전 보스 데이터가
+        // 남아 있지 않도록 한다.
+
+        if (bossBattleController != null)
+        {
+            bossBattleController.ClearBossStage();
+        }
+
+
+        // 보스 전투일 때만 필수 Controller를 검사하고
+        // 현재 StageBattleData의 보스 데이터를 준비한다.
+        //
+        // 이 시점에서는 실제 보스 Prefab을 생성하지 않는다.
+
+        if (stageBattleData.IsBossBattle)
+        {
+            if (bossBattleController == null)
+            {
+                Debug.LogError(
+                    "[BossBattle] BattleSetupManager 실패: " +
+                    "BossBattleController가 연결되지 않았습니다.",
+                    this
+                );
+
+                return;
+            }
+
+            if (!bossBattleController.TryPrepareStage(
+                    stageBattleData))
+            {
+                Debug.LogError(
+                    "[BossBattle] BattleSetupManager 실패: " +
+                    "보스 데이터 준비에 실패했습니다.",
+                    this
+                );
+
+                return;
+            }
+
+            Debug.Log(
+                $"[BossBattle] 보스 스테이지 준비 완료 | " +
+                $"Stage: {stageBattleData.stageName}",
+                this
+            );
+        }
+
 
         // <변경부분> 이 스테이지에서 흡수한 원본 PieceData를
         // 런의 재구성 도감에 기록할지 여부를 전투 시작 전에 적용한다.

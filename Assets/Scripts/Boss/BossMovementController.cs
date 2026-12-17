@@ -184,6 +184,14 @@ public class BossMovementController : MonoBehaviour
     // Movement Test
     // =====================================================
 
+    // <변경부분> 한 보스에 한 개를 생성해 이동과 Slam이 공유한다.
+    [Header("Jump Dust")]
+    [SerializeField] private BossJumpDust jumpDustPrefab;
+    [SerializeField, Min(0f)] private float takeoffDustScale = 1f;
+    [SerializeField, Min(0f)] private float landingDustScale = 1f;
+
+    internal BossJumpDust JumpDust { get; private set; }
+
     [Header("Movement Test")]
 
     // 보스 전투 시스템 구현 전에도
@@ -264,6 +272,11 @@ public class BossMovementController : MonoBehaviour
     // 이전 일반 이동 및 Slam에서 남은 착지 연출을 정리한다.
     internal void ResetLandingEffects()
     {
+        if (JumpDust != null)
+        {
+            JumpDust.StopDust();
+        }
+
         if (lastSlamFeedback != null &&
             lastSlamFeedback != landingFeedbackController)
         {
@@ -297,6 +310,18 @@ public class BossMovementController : MonoBehaviour
     private void Awake()
     {
         ResolveReferences();
+
+        // <변경부분> 기존에 직접 연결한 자식이 있으면 중복 생성하지 않는다.
+        JumpDust = GetComponentInChildren<BossJumpDust>(true);
+        if (JumpDust == null && jumpDustPrefab != null)
+        {
+            JumpDust = Instantiate(jumpDustPrefab, transform, false);
+        }
+
+        if (JumpDust != null)
+        {
+            JumpDust.UseControllerTiming();
+        }
     }
 
     private void OnDisable()
@@ -694,6 +719,10 @@ public class BossMovementController : MonoBehaviour
         // Spine 재생 속도가 변경되거나
         // 슬로우 모션이 적용되어도 동기화를 유지한다.
 
+        // <변경부분> 코루틴마다 한 번. 속도 변경 및 프레임 건너뛰기 대응.
+        bool takeoffPlayed = false;
+        bool landingPlayed = false;
+
         float apexRatio =
             Mathf.Clamp(
                 apexPositionRatio,
@@ -757,6 +786,15 @@ public class BossMovementController : MonoBehaviour
             // ---------------------------------------------
             // 2. 실제 좌표 이동 진행률
             // ---------------------------------------------
+
+            if (!takeoffPlayed && timelineTime >= takeoffTime)
+            {
+                takeoffPlayed = true;
+                if (JumpDust != null)
+                {
+                    JumpDust.PlayTakeoff(startPosition, takeoffDustScale);
+                }
+            }
 
             float moveProgress;
 
@@ -833,6 +871,15 @@ public class BossMovementController : MonoBehaviour
 
                 movementRoot.position =
                     targetPosition;
+
+                if (!landingPlayed)
+                {
+                    landingPlayed = true;
+                    if (JumpDust != null)
+                    {
+                        JumpDust.PlayLanding(targetPosition, landingDustScale);
+                    }
+                }
             }
 
 
@@ -901,6 +948,11 @@ public class BossMovementController : MonoBehaviour
         if (landingFeedbackController != null)
         {
             landingFeedbackController.CancelLandingFeedback();
+        }
+
+        if (JumpDust != null)
+        {
+            JumpDust.StopDust();
         }
 
         isMoving = false;

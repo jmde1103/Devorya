@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50ae7e2b671d299429fe9fed3f384725, type: 3}
+  m_Name: BossBattleData_JelluBoss
+  m_EditorClassIdentifier: Assembly-CSharp::BossBattleData
+  bossId: jellu_boss
+  bossName: "\uC624\uC5FC\uB41C \uC824\uB8E8\uD0B9"
+  description: "\uCCAB \uBC88\uC9F8 \uC824\uB8E8 \uBCF4\uC2A4"
+  bossPrefab: {fileID: 6322643502813506182, guid: 34a1668d3c2b20647947eb71837aee6b, type: 3}
+  maxHP: 1
+  occupancySize: {x: 3, y: 3}

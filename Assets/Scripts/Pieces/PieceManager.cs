@@ -1066,6 +1066,26 @@ public partial class PieceManager : MonoBehaviour
         return true;
     }
 
+    // <변경부분>
+    // 외부 연출 시스템에서 현재 기물 배열이
+    // 지정된 BoardManager와 일치하는지 확인한다.
+    //
+    // 기존 기물 생성 및 이동 로직은 변경하지 않는다.
+
+    public bool IsGridReadyFor(
+        BoardManager expectedBoard)
+    {
+        return
+            expectedBoard != null &&
+            boardManager == expectedBoard &&
+            pieces != null &&
+            pieces.GetLength(0) ==
+                expectedBoard.Width &&
+            pieces.GetLength(1) ==
+                expectedBoard.Height;
+    }
+
+
     public Piece GetPieceAt(int x, int y)
     {
         // 좌표가 보드 밖이면 null 반환

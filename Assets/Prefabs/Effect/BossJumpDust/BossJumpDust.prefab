@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &481241675282953826
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3811125167674912888}
+  - component: {fileID: 4463730834253993421}
+  m_Layer: 0
+  m_Name: BossJumpDust
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3811125167674912888
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481241675282953826}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4463730834253993421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481241675282953826}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a72ae7d514a794bd124ca66c3daebae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossJumpDust
+  listenToSpine: 0
+  animationSource: {fileID: 0}
+  groundRoot: {fileID: 0}
+  sortingSource: {fileID: 0}
+  takeoffEvent: Takeoff
+  impactEvent: Impact
+  emitTakeoff: 1
+  emitLanding: 1
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  takeoffSize: 1
+  landingSize: 1
+  speed: 1
+  groundOffset: {x: 0, y: 0}
+  sortingGap: 1
+  takeoffBack: {fileID: 2800000, guid: 36a37a2e096eb56fe5369bf6abad4761, type: 3}
+  takeoffFront: {fileID: 2800000, guid: 155cff98f4731cc8b819544e45a0ebd2, type: 3}
+  landingBack: {fileID: 2800000, guid: bfd2b94d40dcbfd033b3ff8272d256c7, type: 3}
+  landingFront: {fileID: 2800000, guid: ed12c7de3a106d6ef4beb8c90fe1e080, type: 3}
+  spriteUnlit: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}

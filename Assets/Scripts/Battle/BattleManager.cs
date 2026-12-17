@@ -203,6 +203,37 @@ public partial class BattleManager : MonoBehaviour
      BattleDefeatConditionType.AllPiecesDead |
      BattleDefeatConditionType.NoActionablePieces;
 
+
+    // =====================================================
+    // Boss Battle
+    // =====================================================
+
+    // <변경부분>
+    // 현재 스테이지가 보스 전투인지 확인하는 런타임 상태.
+    //
+    // BattleSetupManager가 StageBattleData를 기준으로 전달한다.
+    //
+    // 보스가 아직 등장하지 않았거나,
+    // 보드 밖으로 퇴각한 상태에서도 true를 유지한다.
+    //
+    // Inspector에서 직접 설정하지 않는다.
+
+    private bool isBossBattleStage = false;
+
+    public bool IsBossBattleStage =>
+        isBossBattleStage;
+
+
+    // <변경부분>
+    // 현재 스테이지의 보스 전투 여부를 적용한다.
+
+    public void SetBossBattleMode(bool isBossBattle)
+    {
+        isBossBattleStage =
+            isBossBattle;
+    }
+
+
     // <변경부분> 현재 StageBattleData가
     // 전투 종료 후 플레이어 기물 상태를
     // RunStateManager에 저장할지 여부.
@@ -2682,7 +2713,16 @@ public partial class BattleManager : MonoBehaviour
         //
         // 빈칸 이동과 중립 기물 공격에는
         // 마지막 공격 카메라 연출을 적용하지 않는다.
+        //
+        // 보스 전투에서는 소환된 마지막 Enemy를 제거해도
+        // 전체 전투가 종료되는 것이 아니므로
+        // 일반 전투의 마지막 일격 판정을 적용하지 않는다.
+        //
+        // 마지막 일격에 연결된 방어 무시,
+        // 카메라 확대 및 슬로우 모션도 함께 제외된다.
+
         bool isLastEnemyAttackTarget =
+            !IsBossBattleStage &&
             targetPiece != null &&
             targetPiece.Team == PieceTeam.Enemy &&
             FindSingleRemainingEnemyPiece() ==
@@ -3615,15 +3655,20 @@ public partial class BattleManager : MonoBehaviour
     //
     // Player 턴이며 다른 행동이 진행 중이지 않고,
     // Player King과 Enemy 기물이 정확히 1기씩 존재해야 한다.
+    //
+    // 보스 전투에서는 소환 기물이 마지막 1기 남아도
+    // 일반 전투의 마무리 흡수를 허용하지 않는다.
+
     public bool CanUseLastEnemyAbsorb()
     {
-        if (isPlayerDeploymentPhase ||
-    isBattleAnnouncementPlaying ||
-    isBattleEnded ||
-    isActionAnimating ||
-    currentTurn != BattleTurn.Player ||
-    pieceManager == null ||
-    boardManager == null)
+        if (IsBossBattleStage ||
+            isPlayerDeploymentPhase ||
+            isBattleAnnouncementPlaying ||
+            isBattleEnded ||
+            isActionAnimating ||
+            currentTurn != BattleTurn.Player ||
+            pieceManager == null ||
+            boardManager == null)
         {
             return false;
         }
@@ -6217,7 +6262,23 @@ public partial class BattleManager : MonoBehaviour
         bool isPlayerDefeated = IsTeamDefeated(PieceTeam.Player, playerDefeatCondition);
 
         // <변경부분> 적 진영이 설정된 패배 조건 중 하나라도 만족했는지 확인
-        bool isEnemyDefeated = IsTeamDefeated(PieceTeam.Enemy, enemyDefeatCondition);
+        //
+        // 일반 전투:
+        // 기존 StageBattleData의 Enemy 패배 조건을 사용한다.
+        //
+        // 보스 전투:
+        // 소환된 Enemy 기물의 전멸을 전체 전투의
+        // 승리 조건으로 처리하지 않는다.
+        //
+        // 이후 BossBattleController에서 보스 격파 여부를
+        // 별도로 판정하여 전투 종료 흐름에 연결한다.
+
+        bool isEnemyDefeated =
+            !IsBossBattleStage &&
+            IsTeamDefeated(
+                PieceTeam.Enemy,
+                enemyDefeatCondition
+            );
 
         if (isPlayerDefeated && isEnemyDefeated)
         {
@@ -6240,6 +6301,10 @@ public partial class BattleManager : MonoBehaviour
 
         // <변경부분> 전투가 끝나지 않았다면
         // 현재 Enemy 기물 수에 맞춰 마지막 적 흡수 UI를 갱신한다.
+        //
+        // 보스 전투에서는 CanUseLastEnemyAbsorb()가
+        // false를 반환하므로 마무리 흡수 UI도 표시되지 않는다.
+
         RefreshLastEnemyAbsorbOpportunity();
     }
 
@@ -6483,6 +6548,24 @@ public partial class BattleManager : MonoBehaviour
     {
         if (isBattleEnded)
         {
+            return;
+        }
+
+        // <변경부분>
+        // 보스 전투는 일반 Event Sequence 완료만으로
+        // 승리 처리하지 않는다.
+        //
+        // 이후 보스 HP 및 격파 판정 구현 단계에서
+        // 보스 전용 전투 종료 흐름을 연결한다.
+
+        if (IsBossBattleStage)
+        {
+            Debug.LogWarning(
+                "[BossBattle] 보스 전투에서는 " +
+                "일반 Event Sequence 승리 요청을 처리하지 않습니다.",
+                this
+            );
+
             return;
         }
 

@@ -538,6 +538,17 @@ public class BossSpineAnimationController : MonoBehaviour
         out float progress,
         out float landingTime)
     {
+        return TryGetSlamPlaybackTime(version, out progress, out landingTime, out _);
+    }
+
+    // <변경부분> 기존 호출 규약을 유지하고 도약 클립의 재생 시간을 함께 제공한다.
+    internal bool TryGetSlamPlaybackTime(
+        int version,
+        out float progress,
+        out float landingTime,
+        out float startTime)
+    {
+        startTime = -1f;
         progress = 0f;
         landingTime = -1f;
 
@@ -573,6 +584,8 @@ public class BossSpineAnimationController : MonoBehaviour
 
         // 마지막 자세를 유지하는 동안에도
         // TrackTime은 계속 증가한다.
+        startTime = track.AnimationTime;
+
         float elapsed =
             track.TrackTime - track.Animation.Duration;
 

@@ -10,13 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7034c8236f08f1b4cb3ae612a1af3f9a, type: 3}
-  m_Name: StageBattleData_Test
+  m_Name: StageBattleData_BossTest
   m_EditorClassIdentifier: Assembly-CSharp::StageBattleData
-  stageName: "\uD14C\uC2A4\uD2B8"
-  description: 
+  stageName: "\tJellu Boss test"
+  description: "\t\uC824\uB8E8 \uBCF4\uC2A4 \uC804\uD22C"
   eventSequenceData: {fileID: 0}
+  bossBattleData: {fileID: 11400000, guid: 68086366721a9954898d05c77678a740, type: 2}
   initialTypeIconDisplayMode: 0
-  hideBattleUIOnStart: 1
+  hideBattleUIOnStart: 0
   startAnnouncementType: 0
   backgroundMapData: {fileID: 11400000, guid: 52d7ad28d7271024ea9ecfda25e639b2, type: 2}
   forceEndTimerOnStart: 0
@@ -25,13 +26,13 @@ MonoBehaviour:
   endTimerExitMode: 0
   checkerTileTypeA: 4
   checkerTileTypeB: 5
-  playerDefeatCondition: 0
-  enemyDefeatCondition: 0
+  playerDefeatCondition: 5
+  enemyDefeatCondition: 10
   playerFormationData: {fileID: 11400000, guid: d3c0789880d48474b911be9c62612dfd, type: 2}
   useRunStatePlayerPieces: 1
   savePlayerPiecesToRunState: 1
   saveAbsorbedPiecesToCatalog: 1
-  enemyFormationData: {fileID: 11400000, guid: 6d798681c3d4c4647b07def21a8e7b28, type: 2}
+  enemyFormationData: {fileID: 11400000, guid: f538108973628ab4c8f77680a78e10a4, type: 2}
   battleRewardData: {fileID: 0}
   victorySceneName: WorldMapScene
   victoryCutsceneData: {fileID: 0}

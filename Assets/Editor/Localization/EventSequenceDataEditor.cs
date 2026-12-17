@@ -2111,6 +2111,9 @@ public partial class EventSequenceDataEditor : Editor
     // Rect 기반 PropertyField.
     //
     // 높이 계산과 실제 Draw에서 동일하게 사용한다.
+    //
+    // 배틀 보드 좌표를 사용하는 Property는
+    // 기존 숫자 입력 아래에 Board Picker 버튼을 추가한다.
     private void ProcessEventStepProperty(
         ref float currentY,
         Rect contentRect,
@@ -2179,6 +2182,258 @@ public partial class EventSequenceDataEditor : Editor
         currentY +=
             propertyHeight +
             EditorGUIUtility.standardVerticalSpacing;
+
+
+        // =================================================
+        // Board Position Picker
+        // =================================================
+
+        // <변경부분>
+        // 배틀 보드의 정수 좌표를 사용하는
+        // Property에만 Select Tile 버튼을 표시한다.
+        //
+        // 일반 Vector2Int 설정이나 다른 Property에는
+        // 좌표 선택 버튼을 추가하지 않는다.
+
+        if (property.propertyType !=
+                SerializedPropertyType.Vector2Int ||
+            !IsBoardPositionProperty(propertyName))
+        {
+            return;
+        }
+
+        // 기존 Rect 기반 Button 함수를 사용한다.
+        //
+        // draw가 false인 높이 계산 단계에서도
+        // 동일한 버튼 높이가 반영된다.
+
+        bool openPicker =
+            ProcessEventStepButton(
+                ref currentY,
+                contentRect,
+                $"Select Tile - {displayName}",
+                draw
+            );
+
+        if (openPicker)
+        {
+            OpenEventBoardPositionPicker(
+                property
+            );
+        }
+    }
+
+
+    // =====================================================
+    // Board Position Property
+    // =====================================================
+
+    // <변경부분>
+    // 실제 배틀 보드 좌표를 사용하는
+    // Event Step Property만 명시적으로 허용한다.
+    //
+    // 신규 보스 Step이 추가되면
+    // 해당 좌표 Property를 이곳에 등록한다.
+
+    private bool IsBoardPositionProperty(
+        string propertyName)
+    {
+        switch (propertyName)
+        {
+            case "targetPiecePosition":
+
+            case "targetTilePosition":
+
+            case "spawnPosition":
+
+            case "removePiecePosition":
+
+            case "actionPiecePosition":
+
+            case "actionTargetPosition":
+
+            case "uniqueSkillPiecePosition":
+
+            case "speechBubblePiecePosition":
+
+                return true;
+
+            default:
+
+                return false;
+        }
+    }
+
+
+    // =====================================================
+    // Open Board Position Picker
+    // =====================================================
+
+    // <변경부분>
+    // 현재 EventSequenceData의 좌표 Property를
+    // 공용 Board Picker와 연결한다.
+    //
+    // 실제 Scene의 Tile 생성 여부와 관계없이 작동한다.
+    //
+    // Apply 이전에는 EventSequenceData를 변경하지 않는다.
+
+    private void OpenEventBoardPositionPicker(
+        SerializedProperty positionProperty)
+    {
+        EventSequenceData sequenceData =
+            target as EventSequenceData;
+
+        if (sequenceData == null ||
+            positionProperty == null ||
+            positionProperty.propertyType !=
+                SerializedPropertyType.Vector2Int)
+        {
+            return;
+        }
+
+
+        // Popup이 열려 있는 동안 기존 SerializedProperty가
+        // 무효화될 수 있으므로 Property 자체를 저장하지 않는다.
+        //
+        // Asset 참조와 Property Path만 별도로 저장한다.
+
+        string positionPropertyPath =
+            positionProperty.propertyPath;
+
+        Vector2Int currentPosition =
+            positionProperty.vector2IntValue;
+
+
+        // 현재 Inspector에서 편집한 내용을 먼저 반영한다.
+
+        serializedObject.ApplyModifiedProperties();
+
+
+        // <변경부분>
+        // Board Picker가 열린 이후 Step 추가 / 제거 /
+        // 순서 변경 등의 작업이 발생하면
+        // 기존 Property Path가 다른 Step을 가리킬 수 있다.
+        //
+        // 따라서 원본 Asset 상태를 기록하고,
+        // Apply 시점에 변경 여부를 검사한다.
+
+        string originalAssetState =
+            EditorJsonUtility.ToJson(
+                sequenceData
+            );
+
+
+        // ReorderableList의 현재 GUI 렌더링이
+        // 완료된 후 별도의 Picker Window를 연다.
+
+        EditorApplication.delayCall += () =>
+        {
+            if (sequenceData == null)
+            {
+                return;
+            }
+
+            // 현재 데보리아의 기본 Battle Board는 5x6.
+            //
+            // EventSequenceData에는 Board 크기가
+            // 별도로 저장되지 않으므로 현재 기본값을 사용한다.
+            //
+            // 일반 기물은 1x1 점유 영역을 사용한다.
+
+            BoardPositionPickerWindow.Open(
+                new Vector2Int(5, 6),
+
+                Vector2Int.one,
+
+                currentPosition,
+
+                selectedPosition =>
+                {
+                    if (sequenceData == null)
+                    {
+                        return;
+                    }
+
+
+                    // Popup 실행 이후 Asset의 내용이 변경된 경우
+                    // 다른 Step에 좌표가 적용되지 않도록 차단한다.
+
+                    string currentAssetState =
+                        EditorJsonUtility.ToJson(
+                            sequenceData
+                        );
+
+                    if (!string.Equals(
+                            originalAssetState,
+                            currentAssetState,
+                            StringComparison.Ordinal))
+                    {
+                        EditorUtility.DisplayDialog(
+                            "Board Position Picker",
+                            "좌표 선택 창을 연 이후 " +
+                            "EventSequenceData가 변경되었습니다.\n\n" +
+                            "잘못된 Step의 좌표 변경을 방지하기 위해 " +
+                            "이번 적용을 취소합니다.\n\n" +
+                            "Select Tile을 다시 실행하세요.",
+                            "확인"
+                        );
+
+                        return;
+                    }
+
+
+                    // 새로운 SerializedObject를 통해
+                    // 현재 유효한 Property를 다시 가져온다.
+
+                    using (SerializedObject editObject =
+                        new SerializedObject(sequenceData))
+                    {
+                        editObject.Update();
+
+                        SerializedProperty editProperty =
+                            editObject.FindProperty(
+                                positionPropertyPath
+                            );
+
+                        if (editProperty == null ||
+                            editProperty.propertyType !=
+                                SerializedPropertyType.Vector2Int)
+                        {
+                            Debug.LogWarning(
+                                "[BoardPicker] 좌표 Property를 " +
+                                "다시 찾을 수 없습니다.",
+                                sequenceData
+                            );
+
+                            return;
+                        }
+
+
+                        // 기존 SerializedProperty에
+                        // 선택한 정수 좌표만 반영한다.
+                        //
+                        // Undo / Redo 및 기존 Asset 직렬화
+                        // 구조를 그대로 사용한다.
+
+                        editProperty.vector2IntValue =
+                            selectedPosition;
+
+                        editObject.ApplyModifiedProperties();
+                    }
+
+
+                    // 기존 Inspector가 여전히 존재한다면
+                    // 변경된 좌표를 다시 표시한다.
+
+                    if (this != null)
+                    {
+                        Repaint();
+                    }
+                },
+
+                2f
+            );
+        };
     }
 
 

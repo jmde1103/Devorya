@@ -47,6 +47,30 @@ public class StageBattleData : ScriptableObject
     // 현재 StageBattleData가 필요한 Sequence를 결정한다.
     public EventSequenceData eventSequenceData;
 
+
+    [Header("Boss Battle")]
+
+    // <변경부분>
+    // 이 스테이지에서 사용할 보스 전용 전투 데이터.
+    //
+    // None:
+    // 기존 일반 전투 및 튜토리얼 전투.
+    //
+    // BossBattleData 지정:
+    // 해당 보스 데이터를 사용하는 보스 전투.
+    //
+    // 실제 보스 생성과 전투 진행은
+    // 별도의 BossBattleController에서 관리한다.
+
+    public BossBattleData bossBattleData;
+
+    // 보스 데이터 연결 여부를 기준으로
+    // 일반 전투와 보스 전투를 구분한다.
+
+    public bool IsBossBattle =>
+        bossBattleData != null;
+
+
     [Header("Type Icon Initial Mode")]
     // <변경부분> 이 스테이지 진입 시 기물 타입 아이콘의 초기 표시 상태.
     // All: 전체 표시
@@ -346,6 +370,22 @@ public class StageBattleData : ScriptableObject
         if (enemyFormationData.IsValid() == false)
         {
             return false;
+        }
+
+
+        // <변경부분>
+        // 보스 전투로 설정된 스테이지에서만
+        // 연결된 BossBattleData를 추가 검사한다.
+        //
+        // 일반 전투 및 기존 튜토리얼의
+        // Validation 방식에는 영향을 주지 않는다.
+
+        if (IsBossBattle)
+        {
+            if (bossBattleData.IsValid() == false)
+            {
+                return false;
+            }
         }
 
         return true;
