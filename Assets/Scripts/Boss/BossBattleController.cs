@@ -404,6 +404,19 @@ public class BossBattleController : MonoBehaviour
 
         // <변경부분>
         // 실제 보스 데이터의 점유 크기와
+        // Scene 충격파 Controller를 일반 이동에 전달한다.
+
+        if (movementController != null)
+        {
+            movementController.ConfigureTileImpactWave(
+                tileImpactWave,
+                data.occupancySize
+            );
+        }
+
+
+        // <변경부분>
+        // 실제 보스 데이터의 점유 크기와
         // Scene 충격파 Controller를 Slam에 전달한다.
 
         if (slamController != null)

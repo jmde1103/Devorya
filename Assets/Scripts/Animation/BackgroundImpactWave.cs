@@ -465,17 +465,88 @@ public class BackgroundImpactWave : MonoBehaviour
     // 동일한 거리 계산 규칙을 사용한다.
 
     public bool TryBeginBoardWave(
+     BoardManager boardManager,
+     RectInt occupiedArea,
+     bool affectOccupiedTiles,
+     float waveInterval,
+     float distanceFalloff,
+     float minimumStrength,
+     out int waveVersion)
+    {
+        // <변경부분>
+        // 기존 호출에서는 Inspector의 배경 Wave 범위와
+        // 기존 거리별 감쇠 방식을 유지한다.
+
+        return TryBeginBoardWaveInternal(
+            boardManager,
+            occupiedArea,
+            affectOccupiedTiles,
+            waveInterval,
+            distanceFalloff,
+            minimumStrength,
+            maximumWaveRange,
+            true,
+            out waveVersion
+        );
+    }
+
+
+    // <변경부분>
+    // Takeoff / Impact 등 개별 연출에서
+    // 원하는 배경 Wave 전달 범위를 지정할 수 있다.
+    //
+    // 신규 Wave에서는 배틀 타일과 동일한
+    // 전달 범위 및 거리별 감쇠 방식을 사용한다.
+
+    public bool TryBeginBoardWave(
         BoardManager boardManager,
         RectInt occupiedArea,
         bool affectOccupiedTiles,
         float waveInterval,
         float distanceFalloff,
         float minimumStrength,
+        float requestedWaveRange,
+        out int waveVersion)
+    {
+        return TryBeginBoardWaveInternal(
+            boardManager,
+            occupiedArea,
+            affectOccupiedTiles,
+            waveInterval,
+            distanceFalloff,
+            minimumStrength,
+            requestedWaveRange,
+            false,
+            out waveVersion
+        );
+    }
+
+
+    // =====================================================
+    // Internal Linked Wave
+    // =====================================================
+
+    private bool TryBeginBoardWaveInternal(
+        BoardManager boardManager,
+        RectInt occupiedArea,
+        bool affectOccupiedTiles,
+        float waveInterval,
+        float distanceFalloff,
+        float minimumStrength,
+        float requestedWaveRange,
+        bool useLegacySettings,
         out int waveVersion)
     {
         waveVersion = 0;
 
         if (!CanBegin())
+        {
+            return false;
+        }
+
+        if (requestedWaveRange < 0f ||
+            float.IsNaN(requestedWaveRange) ||
+            float.IsInfinity(requestedWaveRange))
         {
             return false;
         }
@@ -519,19 +590,21 @@ public class BackgroundImpactWave : MonoBehaviour
             );
 
         return PrepareWave(
-            tiles,
-            frame,
-            areaMin,
-            areaMax,
-            boardManager,
-            referenceParent,
-            affectOccupiedTiles,
-            waveInterval,
-            distanceFalloff,
-            minimumStrength,
-            true,
-            out waveVersion
-        );
+     tiles,
+     frame,
+     areaMin,
+     areaMax,
+     boardManager,
+     referenceParent,
+     affectOccupiedTiles,
+     waveInterval,
+     distanceFalloff,
+     minimumStrength,
+     requestedWaveRange,
+     useLegacySettings,
+     true,
+     out waveVersion
+ );
     }
 
 
@@ -587,19 +660,21 @@ public class BackgroundImpactWave : MonoBehaviour
             );
 
         return PrepareWave(
-            tiles,
-            frame,
-            center - halfSize,
-            center + halfSize,
-            null,
-            backgroundTileParent,
-            true,
-            standaloneWaveInterval,
-            1f,
-            0f,
-            false,
-            out _
-        );
+     tiles,
+     frame,
+     center - halfSize,
+     center + halfSize,
+     null,
+     backgroundTileParent,
+     true,
+     standaloneWaveInterval,
+     1f,
+     0f,
+     maximumWaveRange,
+     true,
+     false,
+     out _
+ );
     }
 
 
@@ -608,18 +683,20 @@ public class BackgroundImpactWave : MonoBehaviour
     // =====================================================
 
     private bool PrepareWave(
-        BackgroundTile[] tiles,
-        GridFrame frame,
-        Vector2 areaMin,
-        Vector2 areaMax,
-        BoardManager boardManager,
-        Transform referenceParent,
-        bool affectOccupiedTiles,
-        float waveInterval,
-        float distanceFalloff,
-        float minimumStrength,
-        bool linked,
-        out int waveVersion)
+     BackgroundTile[] tiles,
+     GridFrame frame,
+     Vector2 areaMin,
+     Vector2 areaMax,
+     BoardManager boardManager,
+     Transform referenceParent,
+     bool affectOccupiedTiles,
+     float waveInterval,
+     float distanceFalloff,
+     float minimumStrength,
+     float requestedWaveRange,
+     bool useLegacySettings,
+     bool linked,
+     out int waveVersion)
     {
         waveVersion = 0;
 
@@ -694,7 +771,7 @@ public class BackgroundImpactWave : MonoBehaviour
                 );
 
             float distance =
-                Mathf.Sqrt(dx * dx + dy * dy);
+     Mathf.Sqrt(dx * dx + dy * dy);
 
             float waveDistance =
                 affectOccupiedTiles
@@ -706,31 +783,54 @@ public class BackgroundImpactWave : MonoBehaviour
             // 최대 전달 범위
             // ---------------------------------------------
 
-            if (waveDistance >= maximumWaveRange)
+            // <변경부분>
+            // 기존 Wave와 신규 Custom Wave의
+            // 전달 범위 계산 방식을 분리한다.
+
+            if (useLegacySettings)
             {
-                continue;
+                // 기존 Slam Impact 및 EventScene Wave의
+                // 전달 범위를 그대로 유지한다.
+
+                if (requestedWaveRange <= 0f)
+                {
+                    if (distance > 0.0001f)
+                    {
+                        continue;
+                    }
+                }
+                else if (waveDistance >= requestedWaveRange)
+                {
+                    continue;
+                }
+            }
+            else
+            {
+                // 신규 Wave는 배틀 타일과 동일하게
+                // Chebyshev Distance를 사용한다.
+                //
+                // 대각선 인접 타일과 최대 범위의
+                // 마지막 타일까지 포함한다.
+
+                float rangeDistance =
+                    Mathf.Max(dx, dy);
+
+                // 월드 좌표를 격자 좌표로 변환하는 과정의
+                // 부동소수점 오차를 허용한다.
+
+                const float rangeTolerance = 0.0001f;
+
+                if (rangeDistance >
+                    requestedWaveRange + rangeTolerance)
+                {
+                    continue;
+                }
             }
 
-            float normalizedDistance =
-                Mathf.Clamp01(
-                    waveDistance /
-                    maximumWaveRange
-                );
-
 
             // ---------------------------------------------
-            // 배경 전용 감쇠
+            // 공용 거리별 감쇠
             // ---------------------------------------------
-
-            float backgroundStrength =
-                distanceFalloffCurve != null &&
-                distanceFalloffCurve.length > 0
-                    ? Mathf.Clamp01(
-                        distanceFalloffCurve.Evaluate(
-                            normalizedDistance
-                        )
-                    )
-                    : 1f - normalizedDistance;
 
             float baseStrength =
                 waveDistance <= 0f
@@ -743,9 +843,44 @@ public class BackgroundImpactWave : MonoBehaviour
                         )
                     );
 
-            float strength =
-                backgroundStrength *
-                baseStrength;
+
+            // ---------------------------------------------
+            // 배경 전용 감쇠
+            // ---------------------------------------------
+
+            // <변경부분>
+            // 신규 Custom Wave는 배틀 타일과 동일한
+            // 거리별 감쇠 강도를 사용한다.
+            //
+            // 기존 Wave에서만 배경 전용 감쇠 Curve를
+            // 추가로 적용한다.
+
+            float strength = baseStrength;
+
+            if (useLegacySettings)
+            {
+                float normalizedDistance =
+                    requestedWaveRange > 0f
+                        ? Mathf.Clamp01(
+                            waveDistance /
+                            requestedWaveRange
+                        )
+                        : 0f;
+
+                float backgroundStrength =
+                    distanceFalloffCurve != null &&
+                    distanceFalloffCurve.length > 0
+                        ? Mathf.Clamp01(
+                            distanceFalloffCurve.Evaluate(
+                                normalizedDistance
+                            )
+                        )
+                        : 1f - normalizedDistance;
+
+                strength =
+                    backgroundStrength *
+                    baseStrength;
+            }
 
             if (strength <= 0.0001f)
             {

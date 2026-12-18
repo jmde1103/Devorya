@@ -120,6 +120,46 @@ public class BossSlamController : MonoBehaviour
     private BattleTileImpactWave tileImpactWave;
 
 
+    // =====================================================
+    // Slam Takeoff Wave
+    // =====================================================
+
+    // <변경부분>
+    // Slam 도약 시점에 발생하는 약한 지면 반동.
+    //
+    // 착지 Impact 설정과 독립적으로 관리한다.
+    // 실제 보스 점유 영역과 주변 한 칸에 적용한다.
+
+    [Header("Slam Takeoff Wave")]
+
+    [SerializeField]
+    private BossGroundWaveSettings slamTakeoffWave =
+        new BossGroundWaveSettings
+        {
+            enableWave = true,
+
+            waveHeight = 0.20f,
+
+            waveInterval = 0.05f,
+
+            bounceDuration = 0.35f,
+
+            maximumWaveRange = 1f,
+
+            distanceFalloff = 0.80f,
+
+            minimumStrength = 0.30f,
+
+            affectOccupiedTiles = true,
+
+            affectPieces = true,
+
+            affectBackgroundTiles = true,
+
+            useUnscaledTime = false
+        };
+
+
     [Header("Slam Board Test")]
 
     [SerializeField]
@@ -471,9 +511,52 @@ public class BossSlamController : MonoBehaviour
         if (!takeoffPlayed && (startTime >= takeoff || time >= 0f))
         {
             takeoffPlayed = true;
+
             if (move.JumpDust != null)
             {
                 move.JumpDust.PlayTakeoff(from, takeoffDustScale);
+            }
+
+
+            // <변경부분>
+            // 기존 도약 먼지와 동일한 Takeoff 시점에
+            // 출발 위치를 기준으로 지면 Wave를 실행한다.
+            //
+            // 현재 이동 중인 Root 위치 대신
+            // Slam 시작 당시의 출발 위치를 사용한다.
+            //
+            // 이미 Impact 시점에 도달한 경우에는
+            // 불필요한 도약 Wave를 생략한다.
+
+            if (hasActiveImpactArea &&
+                activeImpactWave != null &&
+                slamTakeoffWave != null &&
+                slamTakeoffWave.enableWave &&
+                time < impact)
+            {
+                Vector2Int occupancySize =
+                    new Vector2Int(
+                        activeImpactArea.width,
+                        activeImpactArea.height
+                    );
+
+                if (activeImpactWave.TryPlayTakeoffWave(
+                        from,
+                        occupancySize,
+                        slamTakeoffWave,
+                        out int takeoffWaveVersion))
+                {
+                    activeWaveVersion =
+                        takeoffWaveVersion;
+
+                    Debug.Log(
+                        $"[BossSlam] Takeoff Wave 실행 | " +
+                        $"Position: {from} | " +
+                        $"Size: {occupancySize} | " +
+                        $"Version: {activeWaveVersion}",
+                        this
+                    );
+                }
             }
         }
 
@@ -504,14 +587,59 @@ public class BossSlamController : MonoBehaviour
             // <변경부분>
             // 실제 착지 먼지와 동일한 Impact 시점에
             // 보스 점유 영역 기반 충격파를 실행한다.
+            //
+            // 현재 Slam에서 발생한 Takeoff Wave가 남아 있다면
+            // 먼저 원래 위치로 복구한 후 Impact를 실행한다.
+            //
+            // Takeoff Wave가 없거나 이미 종료된 경우에도
+            // 기존 Slam Impact를 정상적으로 실행한다.
 
             if (hasActiveImpactArea &&
                 activeImpactWave != null)
             {
-                activeImpactWave.TryPlayImpactWave(
-                    activeImpactArea,
-                    out activeWaveVersion
-                );
+                int takeoffWaveVersion =
+                    activeWaveVersion;
+
+                bool impactStarted =
+                    activeImpactWave
+                        .TryPlayBoardImpactAfterTakeoff(
+                            activeImpactArea,
+                            takeoffWaveVersion,
+                            out int impactWaveVersion
+                        );
+
+                if (impactStarted)
+                {
+                    activeWaveVersion =
+                        impactWaveVersion;
+
+                    Debug.Log(
+                        $"[BossSlam] Impact Wave 실행 | " +
+                        $"Area: {activeImpactArea} | " +
+                        $"Version: {activeWaveVersion}",
+                        this
+                    );
+                }
+                else
+                {
+                    // <변경부분>
+                    // 착지 Wave 시작에 실패해도
+                    // 현재 Slam의 도약 반동이 남지 않도록 정리한다.
+
+                    if (takeoffWaveVersion != 0)
+                    {
+                        activeImpactWave.StopAndRestore(
+                            takeoffWaveVersion
+                        );
+                    }
+
+                    activeWaveVersion = 0;
+
+                    Debug.LogWarning(
+                        "[BossSlam] Impact Wave 실행 실패",
+                        this
+                    );
+                }
             }
         }
 

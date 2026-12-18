@@ -8678,13 +8678,6 @@ MonoBehaviour:
     DecorationPrefab: {fileID: 0}
     LocalPositionOffset: {x: 0.16166544, y: 0.09036088, z: 0}
     LayerOffset: 1
-  - X: 17
-    Y: 22
-    DecorationType: 0
-    DecorationSprite: {fileID: 21300000, guid: 53e11ef4d7f4b834cadc5ddb7a96a7fa, type: 3}
-    DecorationPrefab: {fileID: 0}
-    LocalPositionOffset: {x: -0.03771782, y: 0.18120337, z: 0}
-    LayerOffset: 1
   - X: 19
     Y: 20
     DecorationType: 0
@@ -8699,4 +8692,11 @@ MonoBehaviour:
     DecorationPrefab: {fileID: 0}
     LocalPositionOffset: {x: 0.05647999, y: 0.041858375, z: 0}
     LayerOffset: 1
+  - X: 19
+    Y: 28
+    DecorationType: 3
+    DecorationSprite: {fileID: 21300000, guid: 53e11ef4d7f4b834cadc5ddb7a96a7fa, type: 3}
+    DecorationPrefab: {fileID: 0}
+    LocalPositionOffset: {x: 0.12931061, y: 0.1970737, z: 0}
+    LayerOffset: -1
   ShopDisplaySlots: []

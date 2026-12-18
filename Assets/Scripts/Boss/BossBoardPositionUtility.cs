@@ -198,7 +198,171 @@ public static class BossBoardPositionUtility
         }
 
         worldCenter =
-            positionSum / tileCount;
+    positionSum / tileCount;
+
+        return true;
+    }
+
+
+    // =====================================================
+    // World Position To Occupancy Area
+    // =====================================================
+
+    // <변경부분>
+    // 실제 생성된 배틀 타일을 기준으로
+    // 월드 좌표를 보드 격자 좌표로 역변환한다.
+    //
+    // 보드 외부의 좌표도 계산할 수 있으며
+    // 실제 보스의 위치나 점유 상태는 변경하지 않는다.
+
+    public static bool TryWorldToGrid(
+        BoardManager boardManager,
+        Vector3 worldPosition,
+        out Vector2 gridPosition)
+    {
+        gridPosition = Vector2.zero;
+
+        if (boardManager == null ||
+            boardManager.Width < 2 ||
+            boardManager.Height < 2)
+        {
+            return false;
+        }
+
+        Tile originTile =
+            boardManager.GetTile(0, 0);
+
+        Tile xTile =
+            boardManager.GetTile(1, 0);
+
+        Tile yTile =
+            boardManager.GetTile(0, 1);
+
+        if (originTile == null ||
+            xTile == null ||
+            yTile == null)
+        {
+            return false;
+        }
+
+        Vector2 origin =
+            originTile.transform.position;
+
+        Vector2 axisX =
+            (Vector2)xTile.transform.position -
+            origin;
+
+        Vector2 axisY =
+            (Vector2)yTile.transform.position -
+            origin;
+
+        float determinant =
+            axisX.x * axisY.y -
+            axisX.y * axisY.x;
+
+        float axisScale =
+            axisX.magnitude *
+            axisY.magnitude;
+
+        if (axisScale <= 0f ||
+            Mathf.Abs(determinant) <=
+            axisScale * 0.00001f)
+        {
+            return false;
+        }
+
+        Vector2 delta =
+            (Vector2)worldPosition -
+            origin;
+
+        float gridX =
+            (
+                delta.x * axisY.y -
+                delta.y * axisY.x
+            ) / determinant;
+
+        float gridY =
+            (
+                axisX.x * delta.y -
+                axisX.y * delta.x
+            ) / determinant;
+
+        if (float.IsNaN(gridX) ||
+            float.IsNaN(gridY) ||
+            float.IsInfinity(gridX) ||
+            float.IsInfinity(gridY))
+        {
+            return false;
+        }
+
+        gridPosition =
+            new Vector2(
+                gridX,
+                gridY
+            );
+
+        return true;
+    }
+
+
+    // <변경부분>
+    // 현재 보스의 월드 중심 및 점유 크기를 기준으로
+    // Wave 전용 점유 영역을 계산한다.
+    //
+    // 보드 외부에서도 사용할 수 있도록
+    // Auto Fit이나 Clamp를 적용하지 않는다.
+    //
+    // 홀수 및 짝수 점유 크기를 모두 지원한다.
+
+    public static bool TryResolveWorldArea(
+        BoardManager boardManager,
+        Vector3 worldPosition,
+        Vector2Int occupancySize,
+        out RectInt occupiedArea)
+    {
+        occupiedArea = default;
+
+        if (occupancySize.x <= 0 ||
+            occupancySize.y <= 0)
+        {
+            return false;
+        }
+
+        if (!TryWorldToGrid(
+                boardManager,
+                worldPosition,
+                out Vector2 gridPosition))
+        {
+            return false;
+        }
+
+        float halfWidth =
+            (occupancySize.x - 1) * 0.5f;
+
+        float halfHeight =
+            (occupancySize.y - 1) * 0.5f;
+
+        int startX =
+            Mathf.FloorToInt(
+                gridPosition.x -
+                halfWidth +
+                0.5f
+            );
+
+        int startY =
+            Mathf.FloorToInt(
+                gridPosition.y -
+                halfHeight +
+                0.5f
+            );
+
+        occupiedArea =
+            new RectInt(
+                startX,
+                startY,
+                occupancySize.x,
+                occupancySize.y
+            );
 
         return true;
     }

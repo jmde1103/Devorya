@@ -192,6 +192,111 @@ public class BossMovementController : MonoBehaviour
 
     internal BossJumpDust JumpDust { get; private set; }
 
+
+    // =====================================================
+    // Move Ground Wave
+    // =====================================================
+
+    // <변경부분>
+    // 일반 이동의 도약 및 착지 Wave를 독립적으로 관리한다.
+    //
+    // 동적 생성 보스는 BossBattleController에서
+    // Scene의 Wave Controller 및 점유 크기를 전달받는다.
+
+    [Header("Move Ground Wave")]
+
+    [SerializeField]
+    private BattleTileImpactWave tileImpactWave;
+
+    // Scene에 직접 배치한 보스의 테스트 점유 크기.
+
+    [SerializeField]
+    private Vector2Int testWaveOccupancySize =
+        new Vector2Int(3, 3);
+
+
+    // =====================================================
+    // Move Takeoff Wave
+    // =====================================================
+
+    [Header("Move Takeoff Wave")]
+
+    [SerializeField]
+    private BossGroundWaveSettings moveTakeoffWave =
+        new BossGroundWaveSettings
+        {
+            enableWave = true,
+
+            waveHeight = 0.15f,
+
+            waveInterval = 0.04f,
+
+            bounceDuration = 0.30f,
+
+            maximumWaveRange = 1f,
+
+            distanceFalloff = 0.80f,
+
+            minimumStrength = 0.30f,
+
+            affectOccupiedTiles = true,
+
+            affectPieces = true,
+
+            affectBackgroundTiles = true,
+
+            useUnscaledTime = false
+        };
+
+
+    // =====================================================
+    // Move Impact Wave
+    // =====================================================
+
+    [Header("Move Impact Wave")]
+
+    [SerializeField]
+    private BossGroundWaveSettings moveImpactWave =
+        new BossGroundWaveSettings
+        {
+            enableWave = true,
+
+            waveHeight = 0.25f,
+
+            waveInterval = 0.045f,
+
+            bounceDuration = 0.40f,
+
+            maximumWaveRange = 2f,
+
+            distanceFalloff = 0.85f,
+
+            minimumStrength = 0.35f,
+
+            affectOccupiedTiles = false,
+
+            affectPieces = true,
+
+            affectBackgroundTiles = true,
+
+            useUnscaledTime = false,
+
+            // <변경부분>
+            // 일반 이동 착지 전용 반동 Curve.
+
+            bounceCurve =
+                new AnimationCurve(
+                    new Keyframe(0f, 0f),
+                    new Keyframe(0.15f, 1f),
+                    new Keyframe(0.47f, 0f),
+                    new Keyframe(0.60f, -0.12f),
+                    new Keyframe(0.76f, 0.20f),
+                    new Keyframe(0.90f, -0.04f),
+                    new Keyframe(1f, 0f)
+                )
+        };
+
+
     [Header("Movement Test")]
 
     // 보스 전투 시스템 구현 전에도
@@ -212,6 +317,83 @@ public class BossMovementController : MonoBehaviour
     private BossSlamController slamOwner;
 
     private BossLandingFeedbackController lastSlamFeedback;
+
+
+    // =====================================================
+    // Move Wave Runtime
+    // =====================================================
+
+    // <변경부분>
+    // BossBattleData에서 전달받은 실제 보스 점유 크기.
+
+    private Vector2Int runtimeWaveOccupancySize;
+
+    // 현재 이동에서 사용 중인 Wave Controller.
+
+    private BattleTileImpactWave activeMoveWave;
+
+    private Vector2Int activeMoveWaveSize;
+
+    private int activeMoveWaveVersion;
+
+
+    // <변경부분>
+    // 동적으로 생성된 보스에게 Scene의 Wave Controller와
+    // 실제 보스 점유 크기를 전달한다.
+
+    public void ConfigureTileImpactWave(
+        BattleTileImpactWave wave,
+        Vector2Int occupancySize)
+    {
+        tileImpactWave = wave;
+
+        runtimeWaveOccupancySize =
+            occupancySize;
+    }
+
+
+    // <변경부분>
+    // 현재 이동에서 사용할 Wave 정보를 준비한다.
+    //
+    // 이전 일반 이동의 남은 반동이 있다면 먼저 정리한다.
+
+    private void PrepareMoveWave()
+    {
+        StopMoveWave();
+
+        activeMoveWave =
+            tileImpactWave;
+
+        activeMoveWaveSize =
+            runtimeWaveOccupancySize.x > 0 &&
+            runtimeWaveOccupancySize.y > 0
+                ? runtimeWaveOccupancySize
+                : testWaveOccupancySize;
+    }
+
+
+    // <변경부분>
+    // 현재 일반 이동이 실행한 Wave만 종료한다.
+    //
+    // 다른 보스 및 Slam의 Wave는 실행 번호로 보호한다.
+
+    private void StopMoveWave()
+    {
+        if (activeMoveWave != null &&
+            activeMoveWaveVersion != 0)
+        {
+            activeMoveWave.StopAndRestore(
+                activeMoveWaveVersion
+            );
+        }
+
+        activeMoveWave = null;
+
+        activeMoveWaveSize = default;
+
+        activeMoveWaveVersion = 0;
+    }
+
 
     public bool IsMoving =>
         isMoving || slamOwner != null;
@@ -584,6 +766,13 @@ public class BossMovementController : MonoBehaviour
         ResetLandingEffects();
 
 
+        // <변경부분>
+        // 현재 이동에서 사용할 Wave Controller와
+        // 보스 점유 크기를 준비한다.
+
+        PrepareMoveWave();
+
+
         // -------------------------------------------------
         // 7. 실제 좌표 이동 시작
         // -------------------------------------------------
@@ -790,9 +979,42 @@ public class BossMovementController : MonoBehaviour
             if (!takeoffPlayed && timelineTime >= takeoffTime)
             {
                 takeoffPlayed = true;
+
                 if (JumpDust != null)
                 {
                     JumpDust.PlayTakeoff(startPosition, takeoffDustScale);
+                }
+
+
+                // <변경부분>
+                // 일반 이동의 Takeoff 이벤트와 동일한 시점에
+                // 출발 위치를 기준으로 지면 Wave를 실행한다.
+                //
+                // 이미 착지 시점까지 진행된 경우에는
+                // 불필요한 도약 Wave를 생략한다.
+
+                if (activeMoveWave != null &&
+                    moveTakeoffWave != null &&
+                    moveTakeoffWave.enableWave &&
+                    timelineTime < impactTimelineTime)
+                {
+                    if (activeMoveWave.TryPlayTakeoffWave(
+                            startPosition,
+                            activeMoveWaveSize,
+                            moveTakeoffWave,
+                            out int takeoffWaveVersion))
+                    {
+                        activeMoveWaveVersion =
+                            takeoffWaveVersion;
+
+                        Debug.Log(
+                            $"[BossMovement] Takeoff Wave 실행 | " +
+                            $"Position: {startPosition} | " +
+                            $"Size: {activeMoveWaveSize} | " +
+                            $"Version: {activeMoveWaveVersion}",
+                            this
+                        );
+                    }
                 }
             }
 
@@ -870,14 +1092,76 @@ public class BossMovementController : MonoBehaviour
                 // 추가 이동을 하지 않는다.
 
                 movementRoot.position =
-                    targetPosition;
+      targetPosition;
 
                 if (!landingPlayed)
                 {
                     landingPlayed = true;
+
                     if (JumpDust != null)
                     {
                         JumpDust.PlayLanding(targetPosition, landingDustScale);
+                    }
+
+
+                    // <변경부분>
+                    // 일반 이동의 실제 Impact 시점에
+                    // 최종 착지 위치를 기준으로 Wave를 실행한다.
+                    //
+                    // 현재 이동에서 발생한 Takeoff Wave가
+                    // 남아 있다면 복구한 후 Impact로 교체한다.
+
+                    if (activeMoveWave != null)
+                    {
+                        int takeoffWaveVersion =
+                            activeMoveWaveVersion;
+
+                        if (moveImpactWave != null &&
+                            moveImpactWave.enableWave)
+                        {
+                            bool impactStarted =
+                                activeMoveWave
+                                    .TryPlayWorldImpactAfterTakeoff(
+                                        targetPosition,
+                                        activeMoveWaveSize,
+                                        moveImpactWave,
+                                        takeoffWaveVersion,
+                                        out int impactWaveVersion
+                                    );
+
+                            if (impactStarted)
+                            {
+                                activeMoveWaveVersion =
+                                    impactWaveVersion;
+
+                                Debug.Log(
+                                    $"[BossMovement] Impact Wave 실행 | " +
+                                    $"Position: {targetPosition} | " +
+                                    $"Size: {activeMoveWaveSize} | " +
+                                    $"Version: {activeMoveWaveVersion}",
+                                    this
+                                );
+                            }
+                            else
+                            {
+                                // 착지 Wave 실행에 실패한 경우
+                                // 현재 도약의 남은 반동만 정리한다.
+
+                                StopMoveWave();
+
+                                Debug.LogWarning(
+                                    "[BossMovement] Impact Wave 실행 실패",
+                                    this
+                                );
+                            }
+                        }
+                        else
+                        {
+                            // 착지 Wave를 사용하지 않는 경우에도
+                            // 남아 있는 도약 Wave를 정리한다.
+
+                            StopMoveWave();
+                        }
                     }
                 }
             }
@@ -955,6 +1239,13 @@ public class BossMovementController : MonoBehaviour
             JumpDust.StopDust();
         }
 
+
+        // <변경부분>
+        // 비정상 종료된 일반 이동에서 발생한
+        // 타일 및 기물의 반동을 복구한다.
+
+        StopMoveWave();
+
         isMoving = false;
     }
 
@@ -975,6 +1266,14 @@ public class BossMovementController : MonoBehaviour
         }
 
         ResetLandingEffects();
+
+
+        // <변경부분>
+        // 이동 취소 및 오브젝트 비활성화 시
+        // 현재 일반 이동에서 시작한 Wave를 복구한다.
+
+        StopMoveWave();
+
 
         if (!isMoving)
         {

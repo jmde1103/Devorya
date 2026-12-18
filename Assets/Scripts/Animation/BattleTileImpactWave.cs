@@ -118,7 +118,29 @@ public class BattleTileImpactWave : MonoBehaviour
 
     [SerializeField]
     private Vector2Int testOccupancySize =
-        new Vector2Int(3, 3);
+     new Vector2Int(3, 3);
+
+
+    // <변경부분>
+    // 개별 Wave 설정 검증용.
+    // 실제 보스의 Move / Slam 설정과는 별도로 관리한다.
+
+    [Header("Custom Wave Test")]
+
+    [SerializeField]
+    private BossGroundWaveSettings testCustomWaveSettings =
+        new BossGroundWaveSettings();
+
+
+    // <변경부분>
+    // 월드 좌표 기반 Wave 테스트의 중심 위치.
+    //
+    // 배틀 보드 외부에서도 테스트할 수 있다.
+
+    [Header("World Wave Test")]
+
+    [SerializeField]
+    private Transform testWorldWaveCenter;
 
 
     // =====================================================
@@ -133,6 +155,30 @@ public class BattleTileImpactWave : MonoBehaviour
     private int startFrame;
 
     private int playbackVersion;
+
+
+    // <변경부분>
+    // 현재 재생 중인 Takeoff Wave의 실행 번호.
+    //
+    // 동일한 도약에서 발생한 Impact만
+    // 해당 Takeoff Wave를 교체할 수 있다.
+
+    private int activeTakeoffVersion;
+
+
+    // <변경부분>
+    // ContextMenu를 통한 Wave 교체 테스트용 실행 번호.
+
+    private int testTakeoffVersion;
+
+
+    // <변경부분>
+    // 현재 재생 중인 Wave의 개별 실행 설정.
+    //
+    // 기존 Inspector 설정을 직접 변경하지 않고
+    // Wave마다 독립적인 실행 설정을 사용한다.
+
+    private BossGroundWaveSettings activeWaveSettings;
 
 
     // <변경부분>
@@ -252,15 +298,124 @@ public class BattleTileImpactWave : MonoBehaviour
 
 
     // =====================================================
+    // Runtime Wave Settings
+    // =====================================================
+
+    // <변경부분>
+    // 기존 Inspector 설정을 현재 Wave의 실행 설정으로 변환한다.
+    //
+    // 기존 Slam Impact 및 ContextMenu 테스트에서
+    // 사용하던 설정값을 그대로 유지한다.
+
+    private BossGroundWaveSettings CreateLegacyWaveSettings()
+    {
+        return new BossGroundWaveSettings
+        {
+            enableWave = true,
+
+            waveHeight = waveHeight,
+
+            waveInterval = waveInterval,
+
+            bounceDuration = tileBounceDuration,
+
+            maximumWaveRange = float.MaxValue,
+
+            distanceFalloff = distanceFalloff,
+
+            minimumStrength = minimumStrength,
+
+            affectOccupiedTiles = affectOccupiedTiles,
+
+            affectPieces = affectPieces,
+
+            affectBackgroundTiles = affectBackgroundTiles,
+
+            useUnscaledTime = useUnscaledTime,
+
+            bounceCurve = bounceCurve
+        };
+    }
+
+
+    // <변경부분>
+    // 재생 도중 원본 설정이 변경되더라도
+    // 현재 실행 중인 Wave의 설정은 유지한다.
+
+    private BossGroundWaveSettings CreateRuntimeWaveSettings(
+        BossGroundWaveSettings source)
+    {
+        AnimationCurve runtimeCurve =
+            new AnimationCurve(
+                source.bounceCurve.keys
+            );
+
+        runtimeCurve.preWrapMode =
+            source.bounceCurve.preWrapMode;
+
+        runtimeCurve.postWrapMode =
+            source.bounceCurve.postWrapMode;
+
+        return new BossGroundWaveSettings
+        {
+            enableWave = source.enableWave,
+
+            waveHeight = source.waveHeight,
+
+            waveInterval = source.waveInterval,
+
+            bounceDuration = source.bounceDuration,
+
+            maximumWaveRange = source.maximumWaveRange,
+
+            distanceFalloff = source.distanceFalloff,
+
+            minimumStrength = source.minimumStrength,
+
+            affectOccupiedTiles = source.affectOccupiedTiles,
+
+            affectPieces = source.affectPieces,
+
+            affectBackgroundTiles = source.affectBackgroundTiles,
+
+            useUnscaledTime = source.useUnscaledTime,
+
+            bounceCurve = runtimeCurve
+        };
+    }
+
+
+    // =====================================================
     // Preview Validation
     // =====================================================
 
     private bool CanStartPreview()
     {
+        return CanStartPreview(
+            affectPieces
+        );
+    }
+
+
+    // <변경부분>
+    // 개별 Wave에서 사용하는 기물 반동 설정을 검사한다.
+
+    private bool CanStartPreview(
+        bool includePieces,
+        bool allowPlayingForValidation = false)
+    {
+        // <변경부분>
+        // Takeoff를 Impact로 교체하기 위한
+        // 사전 검증에서만 재생 중 상태를 허용한다.
+        //
+        // 일반적인 Wave 실행 요청은 기존과 동일하게
+        // 중복 실행을 차단한다.
+
         if (!Application.isPlaying ||
             !isActiveAndEnabled ||
             !enableCapturePreview ||
-            IsPlaying)
+            (IsPlaying &&
+             !allowPlayingForValidation))
         {
             return false;
         }
@@ -288,9 +443,9 @@ public class BattleTileImpactWave : MonoBehaviour
             return false;
         }
 
-        if (affectPieces &&
-            (pieceManager == null ||
-             !pieceManager.IsGridReadyFor(boardManager)))
+        if (includePieces &&
+    (pieceManager == null ||
+     !pieceManager.IsGridReadyFor(boardManager)))
         {
             Debug.LogWarning(
                 "[TileImpactWave] 기물 배열이 " +
@@ -363,17 +518,211 @@ public class BattleTileImpactWave : MonoBehaviour
     // =====================================================
 
     public bool TryPlayImpactWave(
+     RectInt occupiedArea,
+     out int waveVersion)
+    {
+        // <변경부분>
+        // 기존 Slam Impact 및 테스트에서는
+        // 기존 Inspector 설정을 그대로 사용한다.
+
+        return TryPlayWaveInternal(
+            occupiedArea,
+            CreateLegacyWaveSettings(),
+            true,
+            out waveVersion
+        );
+    }
+
+
+    // <변경부분>
+    // Takeoff / Impact에서 개별 Wave 설정을 전달한다.
+
+    public bool TryPlayImpactWave(
         RectInt occupiedArea,
+        BossGroundWaveSettings settings,
+        out int waveVersion)
+    {
+        return TryPlayWaveInternal(
+            occupiedArea,
+            settings,
+            false,
+            out waveVersion
+        );
+    }
+
+
+    // =====================================================
+    // World Position Wave
+    // =====================================================
+
+    // <변경부분>
+    // 보스의 현재 지면 월드 위치를 기준으로
+    // 개별 설정의 Wave를 실행한다.
+    //
+    // 보드 내부 및 외부의 점유 영역을 지원한다.
+
+    public bool TryPlayWorldWave(
+        Vector3 worldPosition,
+        Vector2Int occupancySize,
+        BossGroundWaveSettings settings,
         out int waveVersion)
     {
         waveVersion = 0;
 
-        if (!CanStartPreview())
+        if (settings == null ||
+            !settings.IsValid())
         {
             return false;
         }
 
-        if (occupiedArea.width <= 0 ||
+        // 충격파 진행 중인 타일 위치를 기준으로
+        // 잘못된 격자 좌표를 계산하지 않도록
+        // 실행 가능 상태를 먼저 검사한다.
+
+        if (!CanStartPreview(
+                settings.affectPieces))
+        {
+            return false;
+        }
+
+        if (!BossBoardPositionUtility.TryResolveWorldArea(
+                boardManager,
+                worldPosition,
+                occupancySize,
+                out RectInt occupiedArea))
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] 월드 좌표 기반 " +
+                "보스 점유 영역 계산 실패",
+                this
+            );
+
+            return false;
+        }
+
+        Debug.Log(
+            $"[TileImpactWave] World Wave | " +
+            $"Position: {worldPosition} | " +
+            $"Area: {occupiedArea}",
+            this
+        );
+
+        return TryPlayWaveInternal(
+            occupiedArea,
+            settings,
+            false,
+            out waveVersion
+        );
+    }
+
+
+    // =====================================================
+    // Takeoff Wave
+    // =====================================================
+
+    // <변경부분>
+    // Move 및 Slam의 도약 전용 Wave.
+    //
+    // 실행에 성공하면 도약 Wave의 번호를 등록한다.
+    // 이후 동일한 도약의 Impact에서만 교체할 수 있다.
+
+    public bool TryPlayTakeoffWave(
+        Vector3 worldPosition,
+        Vector2Int occupancySize,
+        BossGroundWaveSettings settings,
+        out int waveVersion)
+    {
+        waveVersion = 0;
+
+        if (!TryPlayWorldWave(
+                worldPosition,
+                occupancySize,
+                settings,
+                out int startedVersion))
+        {
+            return false;
+        }
+
+        activeTakeoffVersion =
+            startedVersion;
+
+        waveVersion =
+            startedVersion;
+
+        Debug.Log(
+            $"[TileImpactWave] Takeoff Wave 시작 | " +
+            $"Version: {waveVersion}",
+            this
+        );
+
+        return true;
+    }
+
+
+    // =====================================================
+    // Takeoff Replacement
+    // =====================================================
+
+    // <변경부분>
+    // 동일한 도약에서 발생한 Takeoff Wave만 종료한다.
+    //
+    // 이미 종료된 상태라면 그대로 Impact 실행을 허용한다.
+    // 다른 Wave가 실행 중이라면 교체하지 않는다.
+
+    private bool TryFinishTakeoffForImpact(
+        int takeoffVersion)
+    {
+        if (!IsPlaying)
+        {
+            return true;
+        }
+
+        if (takeoffVersion == 0 ||
+            activeTakeoffVersion != takeoffVersion ||
+            playbackVersion != takeoffVersion)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] 다른 Wave가 재생 중이므로 " +
+                "Impact 교체를 차단합니다.",
+                this
+            );
+
+            return false;
+        }
+
+        Debug.Log(
+            $"[TileImpactWave] Takeoff → Impact 교체 | " +
+            $"Version: {takeoffVersion}",
+            this
+        );
+
+        StopAndRestore(
+            takeoffVersion
+        );
+
+        return !IsPlaying;
+    }
+
+
+    // =====================================================
+    // Board Impact After Takeoff
+    // =====================================================
+
+    // <변경부분>
+    // Slam 착지 전용.
+    //
+    // 기존 Inspector의 Slam Impact 설정을 유지한다.
+    // Takeoff Wave가 남아 있다면 먼저 복구한다.
+
+    public bool TryPlayBoardImpactAfterTakeoff(
+        RectInt occupiedArea,
+        int takeoffVersion,
+        out int waveVersion)
+    {
+        waveVersion = 0;
+
+        if (boardManager == null ||
+            occupiedArea.width <= 0 ||
             occupiedArea.height <= 0 ||
             occupiedArea.xMin < 0 ||
             occupiedArea.yMin < 0 ||
@@ -383,12 +732,141 @@ public class BattleTileImpactWave : MonoBehaviour
             return false;
         }
 
-        if (bounceCurve == null ||
-            bounceCurve.length == 0 ||
-            waveHeight <= 0f)
+        BossGroundWaveSettings settings =
+            CreateLegacyWaveSettings();
+
+        if (!settings.IsValid() ||
+            !CanStartPreview(
+                settings.affectPieces,
+                true))
         {
             return false;
         }
+
+        if (!TryFinishTakeoffForImpact(
+                takeoffVersion))
+        {
+            return false;
+        }
+
+        return TryPlayWaveInternal(
+            occupiedArea,
+            settings,
+            true,
+            out waveVersion
+        );
+    }
+
+
+    // =====================================================
+    // World Impact After Takeoff
+    // =====================================================
+
+    // <변경부분>
+    // Move 등 월드 좌표 기반 착지 전용.
+    //
+    // 도약 Wave의 위치를 먼저 복구한 후
+    // 안정된 실제 타일 위치로 착지 영역을 계산한다.
+
+    public bool TryPlayWorldImpactAfterTakeoff(
+        Vector3 worldPosition,
+        Vector2Int occupancySize,
+        BossGroundWaveSettings settings,
+        int takeoffVersion,
+        out int waveVersion)
+    {
+        waveVersion = 0;
+
+        if (settings == null ||
+            !settings.IsValid() ||
+            occupancySize.x <= 0 ||
+            occupancySize.y <= 0 ||
+            float.IsNaN(worldPosition.x) ||
+            float.IsNaN(worldPosition.y) ||
+            float.IsInfinity(worldPosition.x) ||
+            float.IsInfinity(worldPosition.y))
+        {
+            return false;
+        }
+
+        if (!CanStartPreview(
+                settings.affectPieces,
+                true))
+        {
+            return false;
+        }
+
+        if (!TryFinishTakeoffForImpact(
+                takeoffVersion))
+        {
+            return false;
+        }
+
+        return TryPlayWorldWave(
+            worldPosition,
+            occupancySize,
+            settings,
+            out waveVersion
+        );
+    }
+
+
+    // =====================================================
+    // Internal Wave Playback
+    // =====================================================
+
+    private bool TryPlayWaveInternal(
+        RectInt occupiedArea,
+        BossGroundWaveSettings settings,
+        bool useLegacySettings,
+        out int waveVersion)
+    {
+        waveVersion = 0;
+
+        if (settings == null ||
+            !settings.IsValid())
+        {
+            return false;
+        }
+
+        if (!CanStartPreview(
+                settings.affectPieces))
+        {
+            return false;
+        }
+
+        // <변경부분>
+        // 점유 크기는 모든 Wave에서 검사한다.
+
+        if (occupiedArea.width <= 0 ||
+            occupiedArea.height <= 0)
+        {
+            return false;
+        }
+
+        // 기존 Slam Impact에서는 보드 내부 영역만 허용한다.
+        //
+        // Custom Wave에서는 보드 외부 영역도 허용한다.
+        // 실제 배틀 타일은 기존 보드 순회 범위 안에서만
+        // 반응 대상을 수집한다.
+
+        if (useLegacySettings &&
+            (occupiedArea.xMin < 0 ||
+             occupiedArea.yMin < 0 ||
+             occupiedArea.xMax > boardManager.Width ||
+             occupiedArea.yMax > boardManager.Height))
+        {
+            return false;
+        }
+
+        // <변경부분>
+        // 현재 실행에 사용할 설정을 복제한다.
+        // 원본 Inspector 설정은 변경하지 않는다.
+
+        BossGroundWaveSettings runtimeSettings =
+            CreateRuntimeWaveSettings(
+                settings
+            );
 
         activeTiles.Clear();
 
@@ -404,10 +882,10 @@ public class BattleTileImpactWave : MonoBehaviour
                     new Vector2Int(x, y);
 
                 bool isOccupied =
-                    occupiedArea.Contains(position);
+     occupiedArea.Contains(position);
 
                 if (isOccupied &&
-                    !affectOccupiedTiles)
+                    !runtimeSettings.affectOccupiedTiles)
                 {
                     continue;
                 }
@@ -430,17 +908,48 @@ public class BattleTileImpactWave : MonoBehaviour
                 }
 
                 float distance =
-                    BossBoardPositionUtility
-                        .GetDistanceToArea(
-                            position,
-                            occupiedArea
-                        );
+     BossBoardPositionUtility
+         .GetDistanceToArea(
+             position,
+             occupiedArea
+         );
+
+                // <변경부분>
+                // 신규 Wave의 전달 범위를 계산한다.
+                //
+                // 범위 계산은 대각선 인접 타일까지 포함하도록
+                // Chebyshev Distance를 사용한다.
+                //
+                // 실제 Wave 전달 시간은 기존 유클리드 거리를
+                // 사용하여 자연스럽게 퍼지도록 유지한다.
+
+                int dx = Mathf.Max(
+                    0,
+                    occupiedArea.xMin - position.x,
+                    position.x - (occupiedArea.xMax - 1)
+                );
+
+                int dy = Mathf.Max(
+                    0,
+                    occupiedArea.yMin - position.y,
+                    position.y - (occupiedArea.yMax - 1)
+                );
+
+                float rangeDistance =
+                    Mathf.Max(dx, dy);
+
+                if (!useLegacySettings &&
+                    rangeDistance >
+                    runtimeSettings.maximumWaveRange)
+                {
+                    continue;
+                }
 
                 // 보스 바로 바깥에 인접한 타일부터
                 // Impact 순간에 반응하도록 한다.
 
                 float waveDistance =
-                    affectOccupiedTiles
+                    runtimeSettings.affectOccupiedTiles
                         ? distance
                         : Mathf.Max(
                             0f,
@@ -451,15 +960,15 @@ public class BattleTileImpactWave : MonoBehaviour
                     waveDistance <= 0f
                         ? 1f
                         : Mathf.Max(
-                            minimumStrength,
+                            runtimeSettings.minimumStrength,
                             Mathf.Pow(
-                                distanceFalloff,
+                                runtimeSettings.distanceFalloff,
                                 waveDistance
                             )
                         );
 
                 Piece piece =
-                    affectPieces
+                    runtimeSettings.affectPieces
                         ? pieceManager.GetPieceAt(x, y)
                         : null;
 
@@ -510,7 +1019,7 @@ public class BattleTileImpactWave : MonoBehaviour
 
                         delay =
                             waveDistance *
-                            waveInterval,
+                            runtimeSettings.waveInterval,
 
                         strength = strength,
 
@@ -528,17 +1037,48 @@ public class BattleTileImpactWave : MonoBehaviour
 
         backgroundWaveVersion = 0;
 
-        if (affectBackgroundTiles &&
+        if (runtimeSettings.affectBackgroundTiles &&
             backgroundImpactWave != null)
         {
-            if (backgroundImpactWave.TryBeginBoardWave(
-                    boardManager,
-                    occupiedArea,
-                    affectOccupiedTiles,
-                    waveInterval,
-                    distanceFalloff,
-                    minimumStrength,
-                    out int newBackgroundVersion))
+            // <변경부분>
+            // 기존 Slam Impact에서는 배경 Controller의
+            // Inspector 범위를 그대로 사용한다.
+            //
+            // 신규 Wave에서는 개별 설정의 범위를 전달한다.
+
+            int newBackgroundVersion = 0;
+
+            bool backgroundStarted;
+
+            if (useLegacySettings)
+            {
+                backgroundStarted =
+                    backgroundImpactWave.TryBeginBoardWave(
+                        boardManager,
+                        occupiedArea,
+                        runtimeSettings.affectOccupiedTiles,
+                        runtimeSettings.waveInterval,
+                        runtimeSettings.distanceFalloff,
+                        runtimeSettings.minimumStrength,
+                        out newBackgroundVersion
+                    );
+            }
+            else
+            {
+                backgroundStarted =
+                    backgroundImpactWave.TryBeginBoardWave(
+                        boardManager,
+                        occupiedArea,
+                        runtimeSettings.affectOccupiedTiles,
+                        runtimeSettings.waveInterval,
+                        runtimeSettings.distanceFalloff,
+                        runtimeSettings.minimumStrength,
+                        runtimeSettings.maximumWaveRange,
+                        out newBackgroundVersion
+                    );
+            }
+
+            if (backgroundStarted)
             {
                 activeBackgroundWave =
                     backgroundImpactWave;
@@ -557,6 +1097,13 @@ public class BattleTileImpactWave : MonoBehaviour
         {
             return false;
         }
+
+        // <변경부분>
+        // 실제 Wave 실행이 확정된 경우에만
+        // 현재 재생 설정을 등록한다.
+
+        activeWaveSettings =
+            runtimeSettings;
 
         elapsedTime = 0f;
 
@@ -595,12 +1142,16 @@ public class BattleTileImpactWave : MonoBehaviour
             return;
         }
 
-        if (!enableCapturePreview ||
+        // <변경부분>
+        // 현재 Wave의 개별 실행 설정을 사용한다.
+
+        if (activeWaveSettings == null ||
+            !enableCapturePreview ||
             boardManager == null ||
             (formationIntro != null &&
              (formationIntro.IsPlaying ||
               formationIntro.IsPrepared)) ||
-            (affectPieces &&
+            (activeWaveSettings.affectPieces &&
              (pieceManager == null ||
               !pieceManager.IsGridReadyFor(boardManager))))
         {
@@ -618,14 +1169,14 @@ public class BattleTileImpactWave : MonoBehaviour
         }
 
         elapsedTime +=
-            useUnscaledTime
-                ? Time.unscaledDeltaTime
-                : Time.deltaTime;
+     activeWaveSettings.useUnscaledTime
+         ? Time.unscaledDeltaTime
+         : Time.deltaTime;
 
         float duration =
             Mathf.Max(
                 0.01f,
-                tileBounceDuration
+                activeWaveSettings.bounceDuration
             );
 
         bool hasPendingTile = false;
@@ -682,9 +1233,11 @@ public class BattleTileImpactWave : MonoBehaviour
                 );
 
             float localHeight =
-                bounceCurve.Evaluate(progress) *
-                waveHeight *
-                state.strength;
+     activeWaveSettings.bounceCurve.Evaluate(
+         progress
+     ) *
+     activeWaveSettings.waveHeight *
+     state.strength;
 
             // <변경부분>
             // 타일 부모의 WorldRoot 확대 상태를 반영한다.
@@ -717,7 +1270,6 @@ public class BattleTileImpactWave : MonoBehaviour
         //
         // 배틀 타일의 반동이 먼저 종료되더라도
         // 배경 충격파가 끝날 때까지 재생을 유지한다.
-
         if (activeBackgroundWave != null)
         {
             bool backgroundPlaying =
@@ -725,8 +1277,8 @@ public class BattleTileImpactWave : MonoBehaviour
                     backgroundWaveVersion,
                     elapsedTime,
                     duration,
-                    waveHeight,
-                    bounceCurve
+                    activeWaveSettings.waveHeight,
+                    activeWaveSettings.bounceCurve
                 );
 
             if (backgroundPlaying)
@@ -770,7 +1322,15 @@ public class BattleTileImpactWave : MonoBehaviour
             return false;
         }
 
-        if (!affectPieces)
+        // <변경부분>
+        // 현재 실행 중인 Wave의 기물 반동 설정을 사용한다.
+
+        if (activeWaveSettings == null)
+        {
+            return false;
+        }
+
+        if (!activeWaveSettings.affectPieces)
         {
             return true;
         }
@@ -856,6 +1416,21 @@ public class BattleTileImpactWave : MonoBehaviour
         backgroundWaveVersion = 0;
 
 
+        // <변경부분>
+        // 현재 Wave의 실행 설정을 초기화한다.
+
+        activeWaveSettings = null;
+
+
+        // <변경부분>
+        // 종료한 Takeoff Wave의 실행 번호를 초기화한다.
+        //
+        // 이전 실행 번호로 새로운 Wave를
+        // 교체하지 못하도록 보호한다.
+
+        activeTakeoffVersion = 0;
+
+
         elapsedTime = 0f;
 
         IsPlaying = false;
@@ -909,9 +1484,291 @@ public class BattleTileImpactWave : MonoBehaviour
         );
     }
 
+    // <변경부분>
+    // 개별 Wave 설정을 사용한 독립 테스트.
+
+    [ContextMenu("Play Test Custom Wave")]
+    private void PlayTestCustomWave()
+    {
+        // <변경부분>
+        // Custom Wave 테스트 실행 실패 원인을 확인한다.
+
+        Debug.Log(
+            "[TileImpactWave] Custom Wave 테스트 요청",
+            this
+        );
+
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Play Mode에서 실행하세요.",
+                this
+            );
+
+            return;
+        }
+
+        if (!isActiveAndEnabled)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] 컴포넌트가 비활성화되어 있습니다.",
+                this
+            );
+
+            return;
+        }
+
+        if (!enableCapturePreview)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Enable Capture Preview가 OFF입니다.",
+                this
+            );
+
+            return;
+        }
+
+        if (IsPlaying)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] 기존 Wave가 재생 중입니다.",
+                this
+            );
+
+            return;
+        }
+
+        if (testCustomWaveSettings == null)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Custom Wave 설정이 없습니다.",
+                this
+            );
+
+            return;
+        }
+
+        if (!testCustomWaveSettings.IsValid())
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Custom Wave 설정값이 유효하지 않습니다. " +
+                "Enable Wave, Height, Duration, Bounce Curve를 확인하세요.",
+                this
+            );
+
+            return;
+        }
+
+        if (!CanStartPreview(
+                testCustomWaveSettings.affectPieces))
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Preview 실행 조건을 충족하지 못했습니다.",
+                this
+            );
+
+            return;
+        }
+
+        Vector2Int boardSize =
+            new Vector2Int(
+                boardManager.Width,
+                boardManager.Height
+            );
+
+        if (!BossBoardPositionUtility.TryResolveArea(
+                testTilePosition,
+                testOccupancySize,
+                boardSize,
+                true,
+                out RectInt occupiedArea))
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] 보스 점유 영역 계산 실패 | " +
+                $"Board: {boardSize} | " +
+                $"Position: {testTilePosition} | " +
+                $"Size: {testOccupancySize}",
+                this
+            );
+
+            return;
+        }
+
+        bool started =
+            TryPlayImpactWave(
+                occupiedArea,
+                testCustomWaveSettings,
+                out int waveVersion
+            );
+
+        if (!started)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Custom Wave 재생 시작 실패",
+                this
+            );
+
+            return;
+        }
+
+        Debug.Log(
+            "[TileImpactWave] Custom Wave 재생 성공 | " +
+            $"Area: {occupiedArea} | " +
+            $"Version: {waveVersion}",
+            this
+        );
+    }
+
+
+    // <변경부분>
+    // 보드 내부 및 외부의 월드 좌표를 기준으로
+    // Custom Wave를 독립적으로 테스트한다.
+
+    [ContextMenu("Play Test World Wave")]
+    private void PlayTestWorldWave()
+    {
+        if (testWorldWaveCenter == null)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Test World Wave Center를 " +
+                "연결하세요.",
+                this
+            );
+
+            return;
+        }
+
+        bool started =
+            TryPlayWorldWave(
+                testWorldWaveCenter.position,
+                testOccupancySize,
+                testCustomWaveSettings,
+                out int waveVersion
+            );
+
+        Debug.Log(
+            $"[TileImpactWave] World Wave 테스트 결과 | " +
+            $"Started: {started} | " +
+            $"Version: {waveVersion}",
+            this
+        );
+    }
+
+
+    // =====================================================
+    // Takeoff / Impact Replacement Test
+    // =====================================================
+
+    // <변경부분>
+    // 월드 좌표에서 Takeoff Wave를 실행한다.
+
+    [ContextMenu("Play Test Takeoff Wave")]
+    private void PlayTestTakeoffWave()
+    {
+        if (testWorldWaveCenter == null)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] Test World Wave Center를 " +
+                "연결하세요.",
+                this
+            );
+
+            return;
+        }
+
+        if (TryPlayTakeoffWave(
+                testWorldWaveCenter.position,
+                testOccupancySize,
+                testCustomWaveSettings,
+                out int startedVersion))
+        {
+            testTakeoffVersion =
+                startedVersion;
+
+            Debug.Log(
+                $"[TileImpactWave] 테스트 Takeoff 성공 | " +
+                $"Version: {testTakeoffVersion}",
+                this
+            );
+        }
+        else
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] 테스트 Takeoff 실행 실패",
+                this
+            );
+        }
+    }
+
+
+    // <변경부분>
+    // 테스트 Takeoff Wave를 기존 Slam Impact로 교체한다.
+    //
+    // 착지 영역은 기존 Test Tile Position을 사용한다.
+
+    [ContextMenu("Play Test Impact After Takeoff")]
+    private void PlayTestImpactAfterTakeoff()
+    {
+        if (boardManager == null)
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] BoardManager를 연결하세요.",
+                this
+            );
+
+            return;
+        }
+
+        Vector2Int boardSize =
+            new Vector2Int(
+                boardManager.Width,
+                boardManager.Height
+            );
+
+        // 도약 Wave 진행 중에도 안전하게 사용할 수 있도록
+        // 실제 타일 Transform 대신 격자 정보만 사용한다.
+
+        if (!BossBoardPositionUtility.TryResolveArea(
+                testTilePosition,
+                testOccupancySize,
+                boardSize,
+                true,
+                out RectInt occupiedArea))
+        {
+            Debug.LogWarning(
+                "[TileImpactWave] 테스트 착지 영역 계산 실패",
+                this
+            );
+
+            return;
+        }
+
+        bool started =
+            TryPlayBoardImpactAfterTakeoff(
+                occupiedArea,
+                testTakeoffVersion,
+                out int impactVersion
+            );
+
+        if (started)
+        {
+            testTakeoffVersion = 0;
+        }
+
+        Debug.Log(
+            $"[TileImpactWave] 테스트 Impact 결과 | " +
+            $"Started: {started} | " +
+            $"Version: {impactVersion}",
+            this
+        );
+    }
+
+
     [ContextMenu("Stop Test Impact Wave")]
     private void StopTestImpactWave()
     {
         StopAndRestore();
+
+        testTakeoffVersion = 0;
     }
 }
