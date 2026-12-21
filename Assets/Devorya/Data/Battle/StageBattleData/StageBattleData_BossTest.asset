@@ -28,11 +28,11 @@ MonoBehaviour:
   checkerTileTypeB: 5
   playerDefeatCondition: 5
   enemyDefeatCondition: 10
-  playerFormationData: {fileID: 11400000, guid: d3c0789880d48474b911be9c62612dfd, type: 2}
+  playerFormationData: {fileID: 11400000, guid: 815b93bc4a21cb148882dfebf83ac930, type: 2}
   useRunStatePlayerPieces: 1
   savePlayerPiecesToRunState: 1
   saveAbsorbedPiecesToCatalog: 1
-  enemyFormationData: {fileID: 11400000, guid: f538108973628ab4c8f77680a78e10a4, type: 2}
+  enemyFormationData: {fileID: 11400000, guid: 3e0186fc63322cb42b30def2eff14fc4, type: 2}
   battleRewardData: {fileID: 0}
   victorySceneName: WorldMapScene
   victoryCutsceneData: {fileID: 0}
