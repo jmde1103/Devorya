@@ -14,6 +14,7 @@ public partial class Piece : MonoBehaviour
 
     // Read-only prefab layout references for event actor UI; no battle icon state changes.
     public Transform TypeIconLayoutRoot => typeIconRoot != null ? typeIconRoot.transform : null;
+    internal SpriteRenderer CursorTypeIcon => typeIconRenderer;
     public SpriteRenderer TypeIconLayoutBackground => typeIconBoxRenderer;
     public Sprite GetTypeIconLayoutSprite(PieceType type) => GetDefaultTypeIconSprite(type);
 

@@ -107,6 +107,11 @@ MonoBehaviour:
   openFrame: {fileID: 21300000, guid: 64617711f17b502c86517772f332f435, type: 3}
   inFrame: {fileID: 21300000, guid: 8c31b8e5c18b59bfae9dd84a21539b35, type: 3}
   moveCorners: 1
-  period: 1.44
-  minimumAlpha: 0.7
+  period: 1.4
+  minimumAlpha: 0.75
   offset: {x: 0, y: 0}
+  cornerTop: {fileID: 21300000, guid: 51c0297f35616ad4674f00cddc170619, type: 3}
+  cornerBottom: {fileID: 21300000, guid: c86331d9ab661f23b1a76f8bbe88e78d, type: 3}
+  cornerLeft: {fileID: 21300000, guid: e06097aa6ce196ae34d5b615795e546d, type: 3}
+  cornerRight: {fileID: 21300000, guid: 7bcf779cc2c4cb4672e3b6026f1f353b, type: 3}
+  travelPixels: {x: 2, y: 1}
