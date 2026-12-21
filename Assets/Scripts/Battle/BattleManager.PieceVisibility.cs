@@ -45,6 +45,9 @@ public partial class BattleManager
     // Runtime
     // =====================================================
 
+    [SerializeField, Range(0f, 1f)] private float cursorNeighborAlpha = 0.55f;
+    [SerializeField, Range(0f, 1f)] private float cursorCoverAlpha = 0.35f;
+
     // 플레이어 기물 이동 중 유지할 목적지와 기물
     private Tile pieceMoveGoal;
 
@@ -81,8 +84,42 @@ public partial class BattleManager
     // 반투명 처리가 필요한 기물별로
     // 독립적인 Fade 상태를 관리한다.
 
+    // Track icon and box independently. Preserve external selection and absorb changes.
+    private struct CursorIconFade
+    {
+        private SpriteRenderer renderer;
+        private float original, written;
+
+        public void Restore()
+        {
+            if (renderer && Mathf.Approximately(renderer.color.a, written))
+            {
+                var c = renderer.color;
+                c.a = original;
+                renderer.color = c;
+            }
+            renderer = null;
+        }
+
+        public void Apply(SpriteRenderer target, float factor)
+        {
+            if (renderer != target) Restore();
+            if (!target || !target.enabled || !target.gameObject.activeInHierarchy)
+            {
+                Restore();
+                return;
+            }
+            Color c = target.color;
+            if (!renderer || !Mathf.Approximately(c.a, written)) original = c.a;
+            renderer = target;
+            written = c.a = original * factor;
+            target.color = c;
+        }
+    }
+
     private sealed class BodyFade
     {
+        public CursorIconFade icon, boxIcon;
         public Renderer body;
 
         public Spine.Skeleton spine;
@@ -140,6 +177,8 @@ public partial class BattleManager
         // 마지막으로 적용한 값과 일치할 때만 복원한다.
         public void Restore()
         {
+            icon.Restore();
+            boxIcon.Restore();
             if (body != null &&
                 Mathf.Approximately(
                     Alpha,
@@ -236,7 +275,7 @@ public partial class BattleManager
         // 현재 마우스가 위치한 타일
         Tile hover =
             input
-                ? ReadHoverTile()
+                ? CursorTarget()
                 : null;
 
 
@@ -269,7 +308,7 @@ public partial class BattleManager
 
         // 처리할 대상이 없는 경우 추가 검사를 생략한다.
         if (!moving &&
-            focus == null &&
+            hover == null &&
             selected == null &&
             fades.Count == 0)
         {
@@ -388,10 +427,24 @@ public partial class BattleManager
                             hoverActionTile
                                 ? pieceTileAlpha
                                 : pieceHoverAlpha;
+                        goal = Mathf.Min(goal, cursorCoverAlpha);
                     }
 
 
                     // 아군 기물 선택
+                    if (hover != null && p.X + p.Y < hover.X + hover.Y)
+                    {
+                        int dx = hover.X - p.X;
+                        int dy = hover.Y - p.Y;
+                        if ((dx == 1 && dy == 0) || (dy == 1 && dx == 0))
+                            goal = Mathf.Min(goal, cursorNeighborAlpha);
+
+                        if (tileCursor != null && (tileCursor.ObscuredBy(hover, body.bounds) ||
+                             CursorIconCovers(hover, p.CursorTypeIcon) ||
+                             CursorIconCovers(hover, p.TypeIconLayoutBackground)))
+                            goal = Mathf.Min(goal, cursorCoverAlpha);
+                    }
+
                     if (selected != null &&
                         selected.Team == PieceTeam.Player)
                     {
@@ -471,6 +524,12 @@ public partial class BattleManager
     // =====================================================
     // Occlusion Detection
     // =====================================================
+
+    private bool CursorIconCovers(Tile tile, SpriteRenderer icon)
+    {
+        return icon && icon.enabled && icon.gameObject.activeInHierarchy &&
+               icon.sprite && tileCursor.ObscuredBy(tile, icon.bounds);
+    }
 
     private bool Covers(
         Piece p,
@@ -600,6 +659,8 @@ public partial class BattleManager
                  f.lastCovered <
                  pieceRestoreDelay)
         {
+            f.icon.Apply(p.CursorTypeIcon, f.factor);
+            f.boxIcon.Apply(p.TypeIconLayoutBackground, f.factor);
             return;
         }
 
@@ -653,6 +714,9 @@ public partial class BattleManager
 
 
         // 완전히 복원된 기물은 관리 목록에서 제거한다.
+        f.icon.Apply(p.CursorTypeIcon, f.factor);
+        f.boxIcon.Apply(p.TypeIconLayoutBackground, f.factor);
+
         if (t >= 1f &&
             goal >= 1f)
         {
