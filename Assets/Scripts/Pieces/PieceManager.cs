@@ -1600,6 +1600,17 @@ public partial class PieceManager : MonoBehaviour
     // 기물의 화면 정렬 순서를 설정하는 함수
     // <변경부분> 기물과 타입 아이콘의 화면 정렬 순서를
     // 현재 타일 위치 기준으로 함께 설정하는 함수
+    // <변경부분>
+    // 일반 기물과 대형 보스가 함께 사용하는
+    // 전투 보드 정렬 기준을 계산한다.
+    public static int GetBattlePieceSortingOrder(
+        int x,
+        int y)
+    {
+        return 100 - ((x + y) * 2);
+    }
+
+
     private void SetPieceSortingOrder(
      GameObject pieceObject,
      int x,
@@ -1611,8 +1622,11 @@ public partial class PieceManager : MonoBehaviour
         }
 
         // 타일보다 기물이 앞에 보이도록 큰 값을 더함
+        // <변경부분>
+        // 대형 보스와 일반 기물 사이에 정렬 순서를
+        // 추가할 수 있도록 깊이별 간격을 2로 확보한다.
         int sortingOrder =
-            100 - (x + y);
+            GetBattlePieceSortingOrder(x, y);
 
         // Sprite / Spine 외형 컨트롤러가 있으면
         // 해당 컨트롤러를 통해 정렬 순서 적용

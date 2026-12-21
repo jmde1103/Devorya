@@ -221,6 +221,73 @@ public class BossSlamController : MonoBehaviour
 
 
     // =====================================================
+    // Slam Sorting Preview
+    // =====================================================
+
+    // <변경부분>
+    // 자유 좌표 Slam의 렌더링 전용 착지 예정 영역.
+    // 실제 타일 점유 및 Capture 판정에는 사용하지 않는다.
+    private RectInt? slamSortingArea;
+
+
+    // <변경부분>
+    // Slam 애니메이션 시작부터 실제 Impact 직전까지
+    // 착지 예정 위치를 기준으로 화면 정렬 영역을 제공한다.
+    public bool TryGetSlamSortingArea(
+        BoardManager board,
+        out RectInt area)
+    {
+        area = default;
+
+        if (!IsSlamming ||
+            landingPlayed ||
+            board == null)
+        {
+            return false;
+        }
+
+        // Board Slam은 기존에 계산된 보정 영역을 사용한다.
+        if (hasActiveImpactArea)
+        {
+            area = activeImpactArea;
+        }
+
+        // 자유 좌표 Slam의 경우 이전 계산 결과를 유지한다.
+        else if (slamSortingArea.HasValue)
+        {
+            area = slamSortingArea.Value;
+        }
+
+        else
+        {
+            // Wave 진행 중에는 움직이는 타일을 기준으로
+            // 좌표를 잘못 계산하는 것을 방지한다.
+            if ((tileImpactWave != null &&
+                 tileImpactWave.IsPlaying) ||
+                !BossBoardPositionUtility.TryResolveWorldArea(
+                    board,
+                    to,
+                    runtimeOccupancySize,
+                    out area))
+            {
+                return false;
+            }
+
+            slamSortingArea = area;
+        }
+
+        // 보드 내부에 완전히 들어오는 영역만 허용한다.
+        return
+            area.width > 0 &&
+            area.height > 0 &&
+            area.xMin >= 0 &&
+            area.yMin >= 0 &&
+            area.xMax <= board.Width &&
+            area.yMax <= board.Height;
+    }
+
+
+    // =====================================================
     // Board Impact Configuration
     // =====================================================
 
@@ -441,6 +508,10 @@ public class BossSlamController : MonoBehaviour
             activeWaveVersion = 0;
 
 
+            // <변경부분>
+            // 이전 Slam의 렌더링 예정 영역을 초기화한다.
+            slamSortingArea = null;
+
             takeoffPlayed = false;
             landingPlayed = false;
             IsSlamming = true;
@@ -512,6 +583,30 @@ public class BossSlamController : MonoBehaviour
         {
             takeoffPlayed = true;
 
+
+            // <변경부분>
+            // Slam 도약 시 기존 논리 점유를 해제한다.
+            //
+            // Board Slam의 경우 이미 계산된
+            // 정확한 착지 점유 영역을 전달한다.
+            //
+            // 자유 좌표 Slam은 월드 목적지를 사용한다.
+
+            if (move.BattleController != null)
+            {
+                RectInt? landingArea =
+                    hasActiveImpactArea
+                        ? activeImpactArea
+                        : (RectInt?)null;
+
+                move.BattleController.NotifyBossTakeoff(
+                    move,
+                    to,
+                    landingArea
+                );
+            }
+
+
             if (move.JumpDust != null)
             {
                 move.JumpDust.PlayTakeoff(from, takeoffDustScale);
@@ -578,6 +673,23 @@ public class BossSlamController : MonoBehaviour
         if (!landingPlayed && time >= impact)
         {
             landingPlayed = true;
+
+
+            // <변경부분>
+            // Slam의 실제 Impact 시점에
+            // 보스의 새로운 논리 점유 영역을 등록하고
+            // 착지 영역 내부 기물을 Capture 처리한다.
+            //
+            // 이후 주변 기물 밀어내기 판정도
+            // 이 착지 처리 시점을 기준으로 연결한다.
+
+            if (move.BattleController != null)
+            {
+                move.BattleController.NotifyBossSlamLanding(
+                    move
+                );
+            }
+
 
             if (move.JumpDust != null)
             {
@@ -718,6 +830,21 @@ public class BossSlamController : MonoBehaviour
                 this,
                 completed ? feedback : null
             );
+
+
+            // <변경부분>
+            // Slam이 비정상 종료된 경우
+            // Wave 및 이동 잠금 정리 후
+            // 현재 지면 좌표의 점유 상태를 복구한다.
+
+            if (!completed &&
+                move.BattleController != null)
+            {
+                move.BattleController
+                    .NotifyBossMovementInterrupted(
+                        move
+                    );
+            }
         }
 
         // 정상 착지에서는 남은 슬로우 시간을 유지한다.

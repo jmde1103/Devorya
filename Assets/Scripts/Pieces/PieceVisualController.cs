@@ -6,6 +6,34 @@ using UnityEngine;
 // <변경부분> 공통 PieceObject에서 Sprite 외형과 Spine 외형을 교체 관리하는 컨트롤러
 public class PieceVisualController : MonoBehaviour
 {
+    // =====================================================
+    // Piece Visibility
+    // =====================================================
+
+    // <변경부분>
+    // 현재 활성화된 기물 본체의 Renderer를 반환한다.
+    //
+    // 타입 아이콘, 상태 아이콘, 그림자 등
+    // 별도 오브젝트는 반투명 처리 대상에서 제외한다.
+
+    public Renderer GetFadeBody(
+        out SkeletonAnimation anim)
+    {
+        anim =
+            currentSpineVisualObject != null
+                ? currentSpineVisualObject
+                    .GetComponentInChildren<SkeletonAnimation>()
+                : null;
+
+        if (anim != null)
+        {
+            return anim.GetComponent<MeshRenderer>();
+        }
+
+        return spriteRenderer;
+    }
+
+
     [Header("Sprite Visual")]
     // 기존 PieceObject에 붙어 있던 SpriteRenderer
     [SerializeField] private SpriteRenderer spriteRenderer;

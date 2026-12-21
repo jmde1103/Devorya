@@ -1299,6 +1299,67 @@ public partial class BattleManager : MonoBehaviour
 
             return;
         }
+        // =====================================================
+        // Player Piece Reselect Deselect
+        // =====================================================
+
+        // <변경부분>
+        // 현재 선택한 Player 기물을 다시 클릭하면
+        // 이동 및 공격 확인 상태를 포함하여 선택을 해제한다.
+        //
+        // 추가 행동 및 Event 강제 입력 중에는
+        // 기존 선택 처리 방식을 유지한다.
+
+        if (clickedPiece == selectedPiece &&
+            currentTurn == BattleTurn.Player &&
+            selectedPiece.Team == PieceTeam.Player &&
+            !isResolvingTurnEnd &&
+            chanceAttackBonusPiece == null &&
+            quickStepBonusPiece == null &&
+            itemMovePiece == null &&
+            (eventSequenceController == null ||
+             (!eventSequenceController.IsForcedBattleInputActive &&
+              !eventSequenceController.IsDialogueBlockingBattleInput)))
+        {
+            // 선택 해제 애니메이션을 위해 기존 기물을 저장한다.
+            Piece previous =
+                selectedPiece;
+
+            // 필드 흡수 버튼 및 흡수 모드 초기화
+            ClearFieldAbsorbOpportunity();
+
+            // 이동 가능 타일, 공격 가능 타일,
+            // 행동 확인 타일 및 상대 이동 범위 초기화
+            ClearHighlights();
+
+            // 공격 대상 초기화
+            pendingAttackTargetPiece = null;
+
+            // 현재 선택 해제
+            selectedPiece = null;
+
+            // 기존 선택 기물 Down / Idle 전환
+            pieceManager.PlayPieceDeselectAnimation(
+                previous
+            );
+
+            // 현재 타입 아이콘 표시 설정을 유지하면서 갱신
+            RefreshTypeIconVisuals();
+
+            // 선택 관련 UI 초기화
+            if (battleUIController != null)
+            {
+                battleUIController.HideActionButtons();
+
+                battleUIController.ClearPlayerStatusOnly();
+
+                battleUIController.ClearEnemyStatus();
+            }
+
+            return;
+        }
+
+
         // 선택된 기물이 있는 상태에서
         // 같은 팀 기물을 클릭하면 새 기물 선택으로 처리한다.
         if (clickedPiece != null &&
@@ -3257,6 +3318,26 @@ public partial class BattleManager : MonoBehaviour
                     true;
             }
 
+            // <변경부분>
+            // 일반 기물 뒤로 이동하는 경우에도
+            // 해당 기물의 반투명 상태를 유지한다.
+            if (actingPiece == selectedPiece &&
+                actingPiece.Team == PieceTeam.Player)
+            {
+                pieceMoveActor = actingPiece;
+
+                pieceMoveGoal = tile;
+            }
+
+
+            // <변경부분>
+            // 보스에게 가려지는 타일로 이동하는 경우
+            // 현재 보스 반투명 상태를 유지한다.
+            BeginBossMoveFade(
+                actingPiece,
+                tile
+            );
+
             // 빈칸 이동은 기존 점프 이동 연출 실행
             yield return
                 pieceManager.MovePieceRoutine(
@@ -3265,6 +3346,19 @@ public partial class BattleManager : MonoBehaviour
                     tile.Y,
                     !didEvade
                 );
+
+            // <변경부분>
+            // 일반 기물의 착지 및 정렬 완료 이후
+            // 반투명 유지 상태를 해제한다.
+            pieceMoveActor = null;
+
+            pieceMoveGoal = null;
+
+
+            // <변경부분>
+            // 기물 이동, 좌표 등록, 렌더링 정렬까지
+            // 모두 완료된 이후 보스 투명도 복원을 시작한다.
+            EndBossMoveFade();
 
             // <변경부분> 빈칸 이동 애니메이션과
             // 좌표 갱신이 모두 완료됐다.
@@ -5196,7 +5290,8 @@ public partial class BattleManager : MonoBehaviour
         int deadPieceX,
         int deadPieceY,
         Vector3 sourceWorldPosition,
-        List<GeneralSkillRuntimeData> inheritedTraits)
+        List<GeneralSkillRuntimeData> inheritedTraits,
+        RectInt? excludedArea = null)
     {
         if (!shouldTriggerDegeneration || deadPieceTeam == PieceTeam.Neutral ||
             pieceManager == null || boardManager == null ||
@@ -5204,14 +5299,42 @@ public partial class BattleManager : MonoBehaviour
             pieceManager.GetPieceCount(deadPieceTeam) >= 10) return;
 
         var emptyPositions = new List<Vector2Int>();
+
         for (int dy = -1; dy <= 1; dy++)
-        for (int dx = -1; dx <= 1; dx++)
-        {
-            if (dx == 0 && dy == 0) continue;
-            int x = deadPieceX + dx, y = deadPieceY + dy;
-            if (IsInsideBoard(x, y) && pieceManager.IsEmpty(x, y))
-                emptyPositions.Add(new Vector2Int(x, y));
-        }
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
+                int x = deadPieceX + dx;
+
+                int y = deadPieceY + dy;
+
+                Vector2Int position =
+                    new Vector2Int(x, y);
+
+                // <변경부분>
+                // 보스 Slam으로 사망한 기물의 퇴화 처리 시
+                // 현재 보스 착지 영역에는 생성하지 않는다.
+                //
+                // 일반 전투에서는 제외 영역을 전달하지 않으므로
+                // 기존 퇴화 규칙이 유지된다.
+
+                if (excludedArea.HasValue &&
+                    excludedArea.Value.Contains(position))
+                {
+                    continue;
+                }
+
+                if (IsInsideBoard(x, y) &&
+                    pieceManager.IsEmpty(x, y))
+                {
+                    emptyPositions.Add(position);
+                }
+            }
+
         if (emptyPositions.Count == 0) return;
 
         Vector2Int destination = emptyPositions[Random.Range(0, emptyPositions.Count)];

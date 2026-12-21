@@ -2315,22 +2315,76 @@ public class PixelCameraController : MonoBehaviour
     }
 
 
-    // <변경부분> 현재 화면 좌표 아래에 존재하는 Battle Tile을 찾는다.
-    //
-    // Piece가 Tile보다 앞에 렌더링되는 상황에서도
-    // 같은 위치에 존재하는 Tile Collider를 찾을 수 있도록
-    // OverlapPointAll 결과 전체를 확인한다.
-    private Tile GetTileAtScreenPosition(
-    Vector2 screenPosition)
-{
-    if (cam == null)
+    // <변경부분>
+    // 실제 타일 클릭 판정과 동일한 방식으로
+    // 현재 포인터 아래의 타일을 조회한다.
+    // 선택 및 이동 명령은 실행하지 않는다.
+    public Tile GetBattleHoverTile()
     {
-        return null;
+        if (cam == null ||
+            !isActiveAndEnabled ||
+            isPCDragging ||
+            isMobileDragging)
+        {
+            return null;
+        }
+
+        Vector2 screenPosition;
+
+        if (Input.touchCount > 0)
+        {
+            if (Input.touchCount != 1)
+            {
+                return null;
+            }
+
+            Touch touch = Input.GetTouch(0);
+
+            if (touch.phase == TouchPhase.Ended ||
+                touch.phase == TouchPhase.Canceled)
+            {
+                return null;
+            }
+
+            screenPosition = touch.position;
+        }
+        else
+        {
+            if (!Input.mousePresent)
+            {
+                return null;
+            }
+
+            screenPosition = Input.mousePosition;
+        }
+
+        if (!cam.pixelRect.Contains(screenPosition))
+        {
+            return null;
+        }
+
+        if (Tile.IsScreenPositionOverUI(screenPosition))
+        {
+            return null;
+        }
+
+        return GetTileAtScreenPosition(
+            screenPosition
+        );
     }
 
-    // 현재 Camera에서 보드가 위치한 Z = 0 평면까지의
-    // 화면 좌표를 World 좌표로 변환한다.
-    float worldPlaneDistance =
+
+    private Tile GetTileAtScreenPosition(
+    Vector2 screenPosition)
+    {
+        if (cam == null)
+        {
+            return null;
+        }
+
+        // 현재 Camera에서 보드가 위치한 Z = 0 평면까지의
+        // 화면 좌표를 World 좌표로 변환한다.
+        float worldPlaneDistance =
         Mathf.Abs(
             transform.position.z
         );

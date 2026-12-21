@@ -193,5 +193,18 @@ public partial class BattleManager
         return battleItemEffectHandler.TryApplyItemEffect(item, target, out failure) ? BattleItemFailure.None : failure;
     }
 
-    private void OnDisable() { CancelItemTargeting(); }
+    private void OnDisable()
+    {
+        // 기존 아이템 타겟팅 해제
+        CancelItemTargeting();
+
+        // <변경부분>
+        // 전투 매니저 비활성화 시 보스의 투명도와
+        // 렌더링 정렬 순서를 원래 상태로 복원한다.
+        RestoreBossVisibility();
+
+        // <변경부분>
+        // 모든 일반 기물의 반투명 상태를 복원한다.
+        ClearPieceFades();
+    }
 }

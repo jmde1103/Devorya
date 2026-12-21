@@ -337,6 +337,29 @@ public class BossMovementController : MonoBehaviour
     private int activeMoveWaveVersion;
 
 
+    // =====================================================
+    // Boss Battle Reference
+    // =====================================================
+
+    // <변경부분>
+    // 실제 보스의 논리 점유 상태를 관리하는 Controller.
+    //
+    // Scene에서 독립적으로 테스트하는 보스는
+    // 해당 참조가 없어도 기존 이동 연출을 사용할 수 있다.
+
+    private BossBattleController bossBattleController;
+
+    internal BossBattleController BattleController =>
+        bossBattleController;
+
+
+    public void ConfigureBossBattleController(
+        BossBattleController controller)
+    {
+        bossBattleController = controller;
+    }
+
+
     // <변경부분>
     // 동적으로 생성된 보스에게 Scene의 Wave Controller와
     // 실제 보스 점유 크기를 전달한다.
@@ -393,6 +416,19 @@ public class BossMovementController : MonoBehaviour
 
         activeMoveWaveVersion = 0;
     }
+
+
+    // <변경부분>
+    // 일반 Move의 렌더링 정렬 전용 목적지.
+    // 실제 논리 점유 및 Capture에는 영향을 주지 않는다.
+    private Vector3? moveSortingTarget;
+
+    // 일반 Move 진행 중에만 목적지를 제공한다.
+    // Slam은 BossSlamController에서 별도로 관리한다.
+    internal Vector3? MoveSortingTarget =>
+        isMoving
+            ? moveSortingTarget
+            : null;
 
 
     public bool IsMoving =>
@@ -772,6 +808,11 @@ public class BossMovementController : MonoBehaviour
 
         PrepareMoveWave();
 
+        // <변경부분>
+        // Move Start 애니메이션 시작 시점부터
+        // 착지 예정 위치를 렌더링에 사용할 수 있도록 저장한다.
+        moveSortingTarget = targetPosition;
+
 
         // -------------------------------------------------
         // 7. 실제 좌표 이동 시작
@@ -980,6 +1021,23 @@ public class BossMovementController : MonoBehaviour
             {
                 takeoffPlayed = true;
 
+
+                // <변경부분>
+                // 일반 이동의 실제 도약 시점에
+                // 기존 타일 점유를 해제한다.
+                //
+                // 타일 반동이 시작되기 전에
+                // 다음 착지 예정 영역을 계산한다.
+
+                if (bossBattleController != null)
+                {
+                    bossBattleController.NotifyBossTakeoff(
+                        this,
+                        targetPosition
+                    );
+                }
+
+
                 if (JumpDust != null)
                 {
                     JumpDust.PlayTakeoff(startPosition, takeoffDustScale);
@@ -1097,6 +1155,24 @@ public class BossMovementController : MonoBehaviour
                 if (!landingPlayed)
                 {
                     landingPlayed = true;
+
+                    // <변경부분>
+                    // 실제 착지 이후부터는 등록된 점유 영역을
+                    // 렌더링 정렬 기준으로 사용한다.
+                    moveSortingTarget = null;
+
+
+                    // <변경부분>
+                    // 실제 착지 시점에 새로운 점유 영역을 확정한다.
+                    //
+                    // 보드 외부에 착지하면 점유하지 않는다.
+
+                    if (bossBattleController != null)
+                    {
+                        bossBattleController.NotifyBossLanding(
+                            this
+                        );
+                    }
 
                     if (JumpDust != null)
                     {
@@ -1247,6 +1323,18 @@ public class BossMovementController : MonoBehaviour
         StopMoveWave();
 
         isMoving = false;
+
+
+        // <변경부분>
+        // 애니메이션 교체 등으로 이동이 중단되면
+        // 현재 지면 위치를 기준으로 점유 정보를 복구한다.
+
+        if (bossBattleController != null)
+        {
+            bossBattleController.NotifyBossMovementInterrupted(
+                this
+            );
+        }
     }
 
 
@@ -1283,6 +1371,19 @@ public class BossMovementController : MonoBehaviour
         StopAllCoroutines();
 
         isMoving = false;
+
+
+        // <변경부분>
+        // 수동 이동 취소 시 실제 정지 위치를 기준으로
+        // 논리 점유 정보를 다시 계산한다.
+
+        if (bossBattleController != null)
+        {
+            bossBattleController.NotifyBossMovementInterrupted(
+                this
+            );
+        }
+
 
         // 이동을 중단해도 이전 위치로 강제 복귀하지 않는다.
         // 현재 위치에서 기본 Idle 상태로 돌아간다.

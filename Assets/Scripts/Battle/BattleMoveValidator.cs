@@ -11,6 +11,43 @@ public class BattleMoveValidator : MonoBehaviour
     private PieceManager pieceManager;
     private BattleManager battleManager;
 
+
+    // =====================================================
+    // Boss Board Occupancy
+    // =====================================================
+
+    // <변경부분>
+    // 실제 보스의 논리 점유 정보를 조회한다.
+    //
+    // 일반 전투에서는 보스 점유 정보가 없으므로
+    // 기존 이동 및 공격 판정이 유지된다.
+
+    [Header("Boss Board Occupancy")]
+
+    [SerializeField]
+    private BossBattleController bossBattleController;
+
+
+    // <변경부분>
+    // 지정된 타일이 현재 보스 점유 영역인지 검사한다.
+    //
+    // PieceManager의 일반 기물 배열은 변경하지 않는다.
+
+    private bool IsBossOccupiedTile(
+        int x,
+        int y)
+    {
+        if (bossBattleController == null ||
+            !bossBattleController.HasBoardOccupancy)
+        {
+            return false;
+        }
+
+        return bossBattleController.IsBossOccupied(
+            new Vector2Int(x, y)
+        );
+    }
+
     // <변경부분> BattleManager에서 전투 시작 시 이동 판정기를 초기화하는 함수
     public void Initialize(BoardManager board, PieceManager pieceManagerRef, BattleManager battleManagerRef = null)
     {
@@ -374,6 +411,36 @@ public class BattleMoveValidator : MonoBehaviour
                 Piece target = pieceManager.GetPieceAt(results[i].x, results[i].y);
                 if (target == null || !piece.CanAttackThisTurn || !piece.IsEnemyOf(target))
                     results.RemoveAt(i);
+            }
+        }
+
+
+        // <변경부분>
+        // 보스가 점유하고 있는 타일은
+        // 일반 이동 및 일반 공격 후보에서 제외한다.
+        //
+        // Pawn, Knight, Bishop, Rook, Queen, King 및
+        // 임시 이동 타입 변경에도 동일하게 적용한다.
+        //
+        // 향후 Attack Chance의 보스 공격 판정은
+        // 일반 이동과 분리하여 처리한다.
+
+        if (bossBattleController != null &&
+            bossBattleController.HasBoardOccupancy)
+        {
+            for (int i = results.Count - 1;
+                 i >= 0;
+                 i--)
+            {
+                Vector2Int position =
+                    results[i];
+
+                if (IsBossOccupiedTile(
+                        position.x,
+                        position.y))
+                {
+                    results.RemoveAt(i);
+                }
             }
         }
     }
@@ -1769,11 +1836,26 @@ if (piece.UniqueSkill ==
 
         // 초기 가속은 첫 전진에만 적용하며 중간 칸과 도착 칸이 모두 비어 있어야 한다.
         int doubleY = piece.Y + direction * 2;
-        if (battleManager != null && battleManager.CanUseInitialAcceleration(piece) &&
-            IsInsideBoard(forwardX, forwardY) && IsInsideBoard(forwardX, doubleY) &&
-            pieceManager.IsEmpty(forwardX, forwardY) && pieceManager.IsEmpty(forwardX, doubleY))
+
+        // <변경부분>
+        // 초기 가속에 의한 두 칸 전진 시
+        // 중간 타일과 목적지 모두 보스 점유 여부를 검사한다.
+
+        if (battleManager != null &&
+            battleManager.CanUseInitialAcceleration(piece) &&
+            IsInsideBoard(forwardX, forwardY) &&
+            IsInsideBoard(forwardX, doubleY) &&
+            !IsBossOccupiedTile(forwardX, forwardY) &&
+            !IsBossOccupiedTile(forwardX, doubleY) &&
+            pieceManager.IsEmpty(forwardX, forwardY) &&
+            pieceManager.IsEmpty(forwardX, doubleY))
         {
-            results.Add(new Vector2Int(forwardX, doubleY));
+            results.Add(
+                new Vector2Int(
+                    forwardX,
+                    doubleY
+                )
+            );
         }
 
         // 왼쪽 대각선 공격 좌표
@@ -1796,16 +1878,30 @@ if (piece.UniqueSkill ==
     // <변경부분> Rook, Bishop, Queen처럼
     // 한 방향으로 연속 이동하는 기물의 좌표를 추가한다.
     private void AddLineSelectablePositions(
-        Piece piece,
-        int dirX,
-        int dirY,
-        List<Vector2Int> results)
+       Piece piece,
+       int dirX,
+       int dirY,
+       List<Vector2Int> results)
     {
         int checkX = piece.X + dirX;
         int checkY = piece.Y + dirY;
 
         while (IsInsideBoard(checkX, checkY))
         {
+            // <변경부분>
+            // 보스 점유 영역에 도달하면
+            // 해당 방향의 이동 및 공격 탐색을 종료한다.
+            //
+            // Rook, Bishop, Queen 등이 보스를 관통하여
+            // 반대편 타일로 이동하거나 공격할 수 없도록 한다.
+
+            if (IsBossOccupiedTile(
+                    checkX,
+                    checkY))
+            {
+                break;
+            }
+
             Piece targetPiece =
                 pieceManager.GetPieceAt(
                     checkX,
