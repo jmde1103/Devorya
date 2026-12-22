@@ -504,6 +504,13 @@ public partial class PieceAnimationManager : MonoBehaviour
         // 흡수 공격에서는 이 콜백으로 상대 기물을 화면에서 즉시 숨긴다.
         onImpact?.Invoke();
 
+        if (!isAbsorbAction && onImpact != null)
+        {
+            var contactFx = PixelHitEffect.Strike(piece, targetWorldPosition, true);
+            while (contactFx != null && contactFx.HoldingImpact)
+                yield return null;
+        }
+
         // <변경부분> 흡수 공격일 때만 화면 흔들림이 시작되는
         // 동일한 충격 순간에 상대 기물 위치에서
         // BlackPixelBurstEffect를 생성한다.
@@ -643,6 +650,7 @@ public partial class PieceAnimationManager : MonoBehaviour
 
         // <변경부분> 기존 충격 피드백과 같은 순간에
         // 방어막 반짝임 및 충격파 연출을 요청한다.
+        PixelHitEffect.Strike(piece, blockedImpactPosition, true);
         onBlockedImpact?.Invoke();
 
         // 기물이 중간에 제거되었으면 Sorting Order 복구 후 종료

@@ -273,6 +273,23 @@ public partial class BattleManager
             // 3. ÂøÁö ¿µ¿ª ±â¹° ÀÏ°ý Á¦°Å
             // ---------------------------------------------
 
+            if (targets.Count > 0)
+            {
+                try
+                {
+                    var cornerA = boardManager.GetTile(impactArea.xMin, impactArea.yMin);
+                    var cornerB = boardManager.GetTile(impactArea.xMax - 1, impactArea.yMax - 1);
+                    var victims = new List<Piece>(targets.Count);
+                    foreach (var snapshot in targets) victims.Add(snapshot.piece);
+                    BossSlamCaptureFeedback.Play(victims,
+                        (cornerA.transform.position + cornerB.transform.position) * 0.5f);
+                }
+                catch (System.Exception error)
+                {
+                    Debug.LogException(error);
+                }
+            }
+
             for (int i = 0; i < targets.Count; i++)
             {
                 BossSlamCaptureSnapshot target =
