@@ -4135,6 +4135,7 @@ MonoBehaviour:
   visibilityBossController: {fileID: 1069577432}
   enableBossSorting: 1
   bossSortingOffset: 1
+  largeBossSortingOffset: -1
   enableBossOcclusion: 1
   bossHoverAlpha: 0.5
   bossSelectedAlpha: 0.5
@@ -4150,13 +4151,15 @@ MonoBehaviour:
   itemConfirmColor: {r: 0.2, g: 1, b: 0.4, a: 0.8}
   itemConfirmIntensity: 1
   enablePieceFade: 1
-  pieceHoverAlpha: 0.5
-  pieceSelectAlpha: 0.5
-  pieceTileAlpha: 0.5
+  pieceHoverAlpha: 0.8
+  pieceSelectAlpha: 0.8
+  pieceTileAlpha: 0.8
   pieceFadeOut: 0.12
   pieceFadeIn: 0.2
   pieceRestoreDelay: 0.08
   pieceBodyWidth: 0.85
+  cursorNeighborAlpha: 0.55
+  cursorCoverAlpha: 0.55
   boardManager: {fileID: 1009230094}
   pieceManager: {fileID: 1157817762}
   battleEffectManager: {fileID: 713821736}

@@ -23,6 +23,14 @@ public partial class BattleManager
     [SerializeField]
     private int bossSortingOffset = 1;
 
+    // <변경부분>
+    // 2x2 이상 대형 보스 전용 정렬 보정값.
+    // 최전방과 동일한 깊이의 외부 기물이
+    // 보스보다 앞에 표시되도록 설정한다.
+    [SerializeField]
+    [InspectorName("대형 보스 정렬 보정값")]
+    private int largeBossSortingOffset = -1;
+
     [Header("Boss Occlusion")]
 
     [SerializeField]
@@ -102,6 +110,76 @@ public partial class BattleManager
     // <변경부분>
     // 이동을 시작할 때 유지할 불투명도
     private float moveAlpha;
+
+
+    // =====================================================
+    // Enemy AI Boss Move Visibility
+    // =====================================================
+
+    // <변경부분>
+    // AI 기물의 출발지 또는 목적지가
+    // 보스에게 가려지는 경우 이동 및 공격 연출이
+    // 완료될 때까지 보스의 반투명 상태를 유지한다.
+
+    private void BeginEnemyBossMoveFade(
+        Piece actor,
+        Tile destination)
+    {
+        // AI 진영의 실제 행동만 처리한다.
+        if (actor == null ||
+            actor.Team != PieceTeam.Enemy ||
+            currentTurn != BattleTurn.Enemy ||
+            battleAIManager == null ||
+            !battleAIManager.IsEnemyControlledByAI() ||
+            !IsBossBattleStage ||
+            !enableBossVisibility ||
+            !enableBossOcclusion ||
+            visibilityBossController == null ||
+            !visibilityBossController.HasBoardOccupancy ||
+            visibilityRenderer == null ||
+            visibilitySkeleton == null ||
+            visibilitySkeleton.Skeleton == null)
+        {
+            return;
+        }
+
+        RectInt area =
+            visibilityBossController.OccupiedArea;
+
+        // 출발 위치와 도착 위치를 모두 검사한다.
+        // 기물의 실제 정렬 순서와 보스 외형을 함께 고려한다.
+        if (!IsTileBehindBoss(
+                actor.CurrentTile,
+                area,
+                true) &&
+            !IsTileBehindBoss(
+                destination,
+                area,
+                true))
+        {
+            return;
+        }
+
+        // <변경부분>
+        // 이동 연출용 레이어가 올라가기 전에
+        // 보스 불투명도를 원래 알파의 50%로 적용한다.
+
+        moveAlpha = 0.5f;
+
+        holdBossMoveAlpha = true;
+
+        releaseBossMoveAlpha = false;
+
+        // 이동 첫 프레임부터 50%를 유지한다.
+        bossFadeStart = moveAlpha;
+
+        bossFadeTarget = moveAlpha;
+
+        bossFadeElapsed = 0f;
+
+        // 기존 Spine 알파 처리 함수를 재사용한다.
+        UpdateBossAlpha(moveAlpha);
+    }
 
 
     // <변경부분>
@@ -391,9 +469,24 @@ public partial class BattleManager
                 area.yMin
             );
 
+        // <변경부분>
+        // 가로와 세로가 모두 2칸 이상인 대형 보스 판정.
+        bool isLargeBoss =
+            area.width > 1 &&
+            area.height > 1;
+
+        // <변경부분>
+        // 대형 보스는 최전방과 동일한 깊이에 있는
+        // 외부 기물보다 뒤에 렌더링한다.
+        //
+        // 기존 일반 이동 및 Slam 착지 예정 영역에도
+        // 동일한 정렬 기준을 적용한다.
+
         int targetSortingOrder =
             frontSortingOrder +
-            bossSortingOffset;
+            (isLargeBoss
+                ? largeBossSortingOffset
+                : bossSortingOffset);
 
         if (visibilityRenderer.sortingOrder !=
             targetSortingOrder)

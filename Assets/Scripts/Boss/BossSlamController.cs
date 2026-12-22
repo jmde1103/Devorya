@@ -231,8 +231,14 @@ public class BossSlamController : MonoBehaviour
 
 
     // <변경부분>
-    // Slam 애니메이션 시작부터 실제 Impact 직전까지
+    // 실제 Takeoff 이후부터 Impact 직전까지
     // 착지 예정 위치를 기준으로 화면 정렬 영역을 제공한다.
+    //
+    // Slam Start 준비 동작에서는 기존 위치의
+    // 렌더링 순서를 유지한다.
+    //
+    // 실제 이륙 시 도약 먼지, 타일 Wave,
+    // 기존 점유 해제와 함께 착지 정렬을 적용한다.
     public bool TryGetSlamSortingArea(
         BoardManager board,
         out RectInt area)
@@ -240,6 +246,7 @@ public class BossSlamController : MonoBehaviour
         area = default;
 
         if (!IsSlamming ||
+            !takeoffPlayed ||
             landingPlayed ||
             board == null)
         {
@@ -250,12 +257,6 @@ public class BossSlamController : MonoBehaviour
         if (hasActiveImpactArea)
         {
             area = activeImpactArea;
-        }
-
-        // 자유 좌표 Slam의 경우 이전 계산 결과를 유지한다.
-        else if (slamSortingArea.HasValue)
-        {
-            area = slamSortingArea.Value;
         }
 
         else

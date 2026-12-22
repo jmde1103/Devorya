@@ -600,6 +600,13 @@ public partial class PieceManager : MonoBehaviour
             return null;
         }
 
+        // <변경부분>
+        // 보스 점유 영역에는 일반 기물을 생성할 수 없다.
+        if (IsBossSpawnBlocked(x, y))
+        {
+            return null;
+        }
+
         // <변경부분> 현재 WorldRoot 확대 상태가 반영된 타일 위치 기준으로 기물 생성 위치 계산
         Vector3 spawnPosition = GetPieceWorldPosition(targetTile);
 
@@ -858,6 +865,15 @@ public partial class PieceManager : MonoBehaviour
             return null;
         }
 
+        // <변경부분>
+        // 데이터 기반 기물 생성 경로에서도
+        // 보스 점유 영역에 대한 생성을 차단한다.
+
+        if (IsBossSpawnBlocked(x, y))
+        {
+            return null;
+        }
+
         Vector3 spawnPosition = GetPieceWorldPosition(targetTile);
 
         GameObject pieceObject = Instantiate(piecePrefab, spawnPosition, Quaternion.identity, pieceParent);
@@ -1097,11 +1113,36 @@ public partial class PieceManager : MonoBehaviour
         return pieces[x, y];
     }
 
-    //특정 좌표가 비어있는지 확인
+    // <변경부분>
+    // 보스의 실제 논리 점유 영역을 조회하기 위한 참조.
+    // BattleMoveValidator 초기화 시 자동으로 전달받는다.
+
+    private BossBattleController spawnBossController;
+
+    internal void BindSpawnBoss(BossBattleController controller)
+    {
+        spawnBossController = controller;
+    }
+
+    // <변경부분>
+    // 현재 보스가 점유하고 있는 타일인지 확인한다.
+    // 보스 이동 및 재배치 이후에도 최신 점유 영역을 조회한다.
+
+    private bool IsBossSpawnBlocked(int x, int y)
+    {
+        return spawnBossController != null &&
+            spawnBossController.IsBossOccupied(
+                new Vector2Int(x, y)
+            );
+    }
+
+    // <변경부분>
+    // 일반 기물과 보스의 실제 점유 영역을 함께 검사한다.
+
     public bool IsEmpty(int x, int y)
     {
-        // 해당 좌표에 기물이 없으면 true 반환
-        return GetPieceAt(x, y) == null;
+        return GetPieceAt(x, y) == null &&
+            !IsBossSpawnBlocked(x, y);
     }
 
     // <변경부분> 전투 시작 전 플레이어 초기 배치 단계에서

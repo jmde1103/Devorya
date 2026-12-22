@@ -414,7 +414,18 @@ public partial class BattleManager
                     // <변경부분>
                     // 뒤쪽 기물의 진영에 관계없이
                     // 앞에서 가리는 기물을 반투명 처리한다.
-                    if (focus != null &&
+                    // <변경부분>
+                    // <변경부분>
+                    // 대각선을 포함한 주변 8칸 중
+                    // 호버 대상보다 앞쪽에 위치한 기물만 허용한다.
+                    bool isFrontNeighbor =
+                        hover != null &&
+                        Mathf.Abs(hover.X - p.X) <= 1 &&
+                        Mathf.Abs(hover.Y - p.Y) <= 1 &&
+                        p.X + p.Y < hover.X + hover.Y;
+
+                    if (isFrontNeighbor &&
+                        focus != null &&
                         Covers(
                             p,
                             box,
@@ -431,18 +442,25 @@ public partial class BattleManager
                     }
 
 
-                    // 아군 기물 선택
-                    if (hover != null && p.X + p.Y < hover.X + hover.Y)
+                    // <변경부분>
+                    // 전방 인접 기물에 한해서만 커서 가림을 검사한다.
+                    if (isFrontNeighbor)
                     {
-                        int dx = hover.X - p.X;
-                        int dy = hover.Y - p.Y;
-                        if ((dx == 1 && dy == 0) || (dy == 1 && dx == 0))
-                            goal = Mathf.Min(goal, cursorNeighborAlpha);
+                        goal = Mathf.Min(
+                            goal,
+                            cursorNeighborAlpha
+                        );
 
-                        if (tileCursor != null && (tileCursor.ObscuredBy(hover, body.bounds) ||
+                        if (tileCursor != null &&
+                            (tileCursor.ObscuredBy(hover, body.bounds) ||
                              CursorIconCovers(hover, p.CursorTypeIcon) ||
                              CursorIconCovers(hover, p.TypeIconLayoutBackground)))
-                            goal = Mathf.Min(goal, cursorCoverAlpha);
+                        {
+                            goal = Mathf.Min(
+                                goal,
+                                cursorCoverAlpha
+                            );
+                        }
                     }
 
                     if (selected != null &&

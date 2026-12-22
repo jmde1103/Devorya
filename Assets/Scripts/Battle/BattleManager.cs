@@ -2659,7 +2659,17 @@ public partial class BattleManager : MonoBehaviour
 
         isActionAnimating = true;
 
+        // <변경부분>
+        // AI 이동 또는 공격 연출이 시작되기 전에
+        // 출발지와 도착지의 보스 가림 여부를 검사한다.
+        //
+        // 이동용 임시 레이어가 적용되기 전에
+        // 보스의 반투명 상태를 먼저 확보한다.
 
+        BeginEnemyBossMoveFade(
+            actingPiece,
+            tile
+        );
 
         // 해당 타일에 있는 기물을 확인한다.
         Piece targetPiece =
@@ -3354,18 +3364,23 @@ public partial class BattleManager : MonoBehaviour
 
             pieceMoveGoal = null;
 
-
-            // <변경부분>
-            // 기물 이동, 좌표 등록, 렌더링 정렬까지
-            // 모두 완료된 이후 보스 투명도 복원을 시작한다.
-            EndBossMoveFade();
-
             // <변경부분> 빈칸 이동 애니메이션과
             // 좌표 갱신이 모두 완료됐다.
             didCompleteMove =
                 true;
         }
 
+
+        // <변경부분>
+        // 플레이어 및 Enemy AI 공통 처리.
+        //
+        // 일반 이동, 공격, 방어에 의한 복귀,
+        // 회피 공격 연출 및 최종 렌더링 정렬이
+        // 모두 완료된 이후 보스 투명도 복원을 시작한다.
+        //
+        // 기존 Fade 및 복원 대기 시간을 유지한다.
+
+        EndBossMoveFade();
 
 
         // <변경부분> 일반 이동·공격 추적이 끝났다면

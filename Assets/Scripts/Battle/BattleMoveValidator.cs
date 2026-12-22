@@ -57,6 +57,18 @@ public class BattleMoveValidator : MonoBehaviour
         // 좌표별 기물 확인용 매니저 저장
         pieceManager = pieceManagerRef;
         battleManager = battleManagerRef;
+
+        // <변경부분>
+        // 이동 판정과 기물 생성 판정에서
+        // 동일한 보스 점유 정보를 사용한다.
+        //
+        // 일반 전투에서는 보스의 점유 정보가 없으므로
+        // 기존 빈칸 판정이 유지된다.
+
+        if (pieceManager != null)
+        {
+            pieceManager.BindSpawnBoss(bossBattleController);
+        }
     }
 
     // <변경부분> 지정한 기물 주변 8칸 중
