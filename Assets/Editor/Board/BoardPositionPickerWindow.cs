@@ -25,6 +25,23 @@ public class BoardPositionPickerWindow : EditorWindow
 
     private Action<Vector2Int> onApply;
 
+    // <변경부분>
+    // 기물 편성 데이터의 타일별 표시 정보
+
+    private Func<Vector2Int, string> tileLabel;
+
+
+    // <변경부분>
+    // 직사각형 영역 선택 모드
+
+    private bool isAreaMode;
+
+    private RectInt selectedArea;
+
+    private Vector2Int? areaStartTile;
+
+    private Action<RectInt> onAreaApply;
+
 
     // =====================================================
     // Test Window
@@ -67,7 +84,8 @@ public class BoardPositionPickerWindow : EditorWindow
         Vector2Int occupancySize,
         Vector2Int currentPosition,
         Action<Vector2Int> onApply,
-        float tileAspectRatio = 2f)
+        float tileAspectRatio = 2f,
+        Func<Vector2Int, string> getTileLabel = null)
     {
         BoardPositionPickerWindow window =
             CreateInstance<BoardPositionPickerWindow>();
@@ -90,6 +108,9 @@ public class BoardPositionPickerWindow : EditorWindow
 
         window.onApply = onApply;
 
+        // <변경부분>
+        window.tileLabel = getTileLabel;
+
         window.tileAspectRatio =
             tileAspectRatio;
 
@@ -98,6 +119,51 @@ public class BoardPositionPickerWindow : EditorWindow
         window.ShowUtility();
     }
 
+
+    // =====================================================
+    // Area Picker API
+    // =====================================================
+
+    // <변경부분>
+    // 직사각형 영역 선택용 공용 Picker
+
+    public static void OpenArea(
+        Vector2Int boardSize,
+        RectInt currentArea,
+        Action<RectInt> onApply,
+        float tileAspectRatio = 2f)
+    {
+        BoardPositionPickerWindow window =
+            CreateInstance<BoardPositionPickerWindow>();
+
+        window.titleContent =
+            new GUIContent("Board Picker - 영역 선택");
+
+        window.minSize =
+            new Vector2(440f, 560f);
+
+        window.boardSize = boardSize;
+
+        window.occupancySize = Vector2Int.one;
+
+        window.selectedArea = currentArea;
+
+        window.areaStartTile = null;
+
+        window.onAreaApply = onApply;
+
+        window.tileAspectRatio = tileAspectRatio;
+
+        window.isAreaMode = true;
+
+        window.isTestMode = false;
+
+        window.ShowUtility();
+    }
+
+
+    // <변경부분>
+    // 마우스 이동 시 선택 예정 영역 갱신
 
     private void OnEnable()
     {
@@ -111,6 +177,19 @@ public class BoardPositionPickerWindow : EditorWindow
 
     private void OnGUI()
     {
+        // <변경부분>
+        // 영역 선택 모드
+
+        if (isAreaMode)
+        {
+            DrawAreaPicker();
+
+            return;
+        }
+
+
+        // 기존 단일 좌표 및 보스 점유 영역 선택
+
         EditorGUILayout.Space(8f);
 
         EditorGUILayout.LabelField(
@@ -170,7 +249,7 @@ public class BoardPositionPickerWindow : EditorWindow
                 occupancySize,
                 selectedTile,
                 out clickedTile,
-                null,
+                tileLabel,
                 tileAspectRatio,
                 true))
         {
@@ -290,6 +369,202 @@ public class BoardPositionPickerWindow : EditorWindow
 
             EditorGUILayout.EndHorizontal();
         }
+
+        if (Event.current.type == EventType.MouseMove)
+        {
+            Repaint();
+        }
+    }
+
+
+    // =====================================================
+    // Area Picker GUI
+    // =====================================================
+
+    private void DrawAreaPicker()
+    {
+        EditorGUILayout.Space(8f);
+
+        EditorGUILayout.LabelField(
+            "Board Area Selector",
+            EditorStyles.boldLabel
+        );
+
+        EditorGUILayout.LabelField(
+            "Board Size",
+            $"{boardSize.x} x {boardSize.y}"
+        );
+
+
+        if (areaStartTile.HasValue)
+        {
+            Vector2Int start = areaStartTile.Value;
+
+            EditorGUILayout.HelpBox(
+                $"시작 위치 ({start.x}, {start.y})\n" +
+                "영역의 반대편 끝 타일을 선택하세요.",
+                MessageType.Info
+            );
+        }
+        else
+        {
+            EditorGUILayout.HelpBox(
+                "시작 타일과 끝 타일을 차례로 선택하세요.",
+                MessageType.Info
+            );
+        }
+
+
+        EditorGUILayout.Space(5f);
+
+        EditorGUILayout.LabelField(
+            "Enemy Side / Y Max"
+        );
+
+
+        // 기존 공용 아이소메트릭 보드 사용
+
+        if (BoardGridGUI.Draw(
+                boardSize,
+                Vector2Int.one,
+                areaStartTile,
+                out Vector2Int clickedTile,
+                null,
+                tileAspectRatio,
+                true,
+                selectedArea,
+                areaStartTile))
+        {
+            if (!areaStartTile.HasValue)
+            {
+                areaStartTile = clickedTile;
+            }
+            else
+            {
+                Vector2Int start =
+                    areaStartTile.Value;
+
+                Vector2Int end =
+                    clickedTile;
+
+                selectedArea = new RectInt(
+                    Mathf.Min(start.x, end.x),
+                    Mathf.Min(start.y, end.y),
+                    Mathf.Abs(start.x - end.x) + 1,
+                    Mathf.Abs(start.y - end.y) + 1
+                );
+
+                areaStartTile = null;
+            }
+
+            Repaint();
+        }
+
+
+        EditorGUILayout.LabelField(
+            "Player Side / Y 0"
+        );
+
+        EditorGUILayout.Space(6f);
+
+
+        // 선택 정보
+
+        EditorGUILayout.LabelField(
+            "Selected X",
+            $"{selectedArea.xMin} ~ " +
+            $"{selectedArea.xMax - 1}"
+        );
+
+        EditorGUILayout.LabelField(
+            "Selected Y",
+            $"{selectedArea.yMin} ~ " +
+            $"{selectedArea.yMax - 1}"
+        );
+
+        EditorGUILayout.LabelField(
+            "Area Size",
+            $"{selectedArea.width} x " +
+            $"{selectedArea.height}"
+        );
+
+        EditorGUILayout.LabelField(
+            "Selected Tiles",
+            (selectedArea.width *
+             selectedArea.height).ToString()
+        );
+
+
+        EditorGUILayout.Space(6f);
+
+
+        // 영역 조작 버튼
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("전체 선택"))
+            {
+                selectedArea = new RectInt(
+                    0,
+                    0,
+                    boardSize.x,
+                    boardSize.y
+                );
+
+                areaStartTile = null;
+
+                Repaint();
+            }
+
+            if (GUILayout.Button("다시 선택"))
+            {
+                areaStartTile = null;
+
+                selectedArea = default;
+
+                Repaint();
+            }
+        }
+
+
+        bool valid =
+            selectedArea.width > 0 &&
+            selectedArea.height > 0 &&
+            selectedArea.xMin >= 0 &&
+            selectedArea.yMin >= 0 &&
+            selectedArea.xMax <= boardSize.x &&
+            selectedArea.yMax <= boardSize.y &&
+            !areaStartTile.HasValue;
+
+
+        EditorGUILayout.Space(8f);
+
+
+        // Apply 전까지 원본 데이터 변경 없음
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            using (new EditorGUI.DisabledScope(
+                !valid || onAreaApply == null))
+            {
+                if (GUILayout.Button(
+                        "Apply",
+                        GUILayout.Height(28f)))
+                {
+                    onAreaApply.Invoke(selectedArea);
+
+                    Close();
+                }
+            }
+
+            if (GUILayout.Button(
+                    "Cancel",
+                    GUILayout.Height(28f)))
+            {
+                Close();
+            }
+        }
+
 
         if (Event.current.type == EventType.MouseMove)
         {

@@ -16,12 +16,14 @@ MonoBehaviour:
   description: "\uBCF4\uC2A4 \uC18C\uD658 \uC804 \uBE48 \uC801 \uD3B8\uC131"
   spawnMode: 0
   spawnDataList:
-  - pieceData: {fileID: 11400000, guid: 74106c07bbc440343a2dab513da44ddf, type: 2}
+  - pieceData: {fileID: 11400000, guid: 2d862e1d7ad084b4bb2d5548de771993, type: 2}
     team: 1
     x: 2
-    y: 4
+    y: 2
     overrideCanMove: 0
-    canMove: 0
+    canMove: 1
     isAbsorbedPlayerVisual: 0
   randomPieceCount: 5
-  randomPieceEntries: []
+  randomPieceEntries:
+  - pieceData: {fileID: 0}
+    weight: 0

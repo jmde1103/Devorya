@@ -126,8 +126,21 @@ public partial class PieceAnimationManager : MonoBehaviour
 
 
 
+    // <변경부분> 흡수 공격 전용 히트스톱
+    private PixelHitEffect.ContactClock absorbStop;
+
+    private void ReleaseAbsorbStop()
+    {
+        absorbStop?.Leave();
+        absorbStop = null;
+    }
+
     private void OnDisable()
     {
+        // <변경부분> 흡수 공격 중 비활성화 시
+        // 정지된 Spine 애니메이션을 복구한다.
+        ReleaseAbsorbStop();
+
         // 컴포넌트가 비활성화되면서 Unity가 코루틴을 중단하더라도
         // 카메라가 마지막 흔들림 좌표에 남지 않도록 즉시 원위치로 복구한다.
         StopCameraShakeImmediately();
@@ -502,13 +515,50 @@ public partial class PieceAnimationManager : MonoBehaviour
         // <변경부분> 화면 흔들림이 시작되는 동일한 충격 순간에
         // BattleManager가 전달한 처리를 실행한다.
         // 흡수 공격에서는 이 콜백으로 상대 기물을 화면에서 즉시 숨긴다.
+        // <변경부분> 대상이 숨겨지기 전에
+        // 마지막 흡수 공격인지 먼저 확인한다.
+        bool finalAbsorb =
+       isAbsorbAction &&
+       BattleManager.Instance != null &&
+       BattleManager.Instance.IsFinalAbsorbHit;
+
+        // <변경부분> 타겟이 사라지기 전에
+        // 피격 순간의 몸체를 복제하여 눌림 처리
+        if (isAbsorbAction)
+        {
+            PieceHitSquash.Target.Hit(
+                piece,
+                finalAbsorb ? 1.35f : 1.30f,
+                finalAbsorb ? .45f : .55f,
+                finalAbsorb ? .12f : .08f
+            );
+        }
+        else if (onImpact != null)
+        {
+            PieceHitSquash.Target.Hit(
+                piece,
+                1.20f,
+                .70f,
+                .14f
+            );
+        }
+
         onImpact?.Invoke();
 
+        // 기존 일반 공격 히트스톱 유지
         if (!isAbsorbAction && onImpact != null)
         {
-            var contactFx = PixelHitEffect.Strike(piece, targetWorldPosition, true);
-            while (contactFx != null && contactFx.HoldingImpact)
+            var contactFx = PixelHitEffect.Strike(
+                piece,
+                targetWorldPosition,
+                true
+            );
+
+            while (contactFx != null &&
+                   contactFx.HoldingImpact)
+            {
                 yield return null;
+            }
         }
 
         // <변경부분> 흡수 공격일 때만 화면 흔들림이 시작되는
@@ -519,6 +569,55 @@ public partial class PieceAnimationManager : MonoBehaviour
             PlayAbsorbBlackPixelBurst(
                 targetWorldPosition
             );
+
+            // <변경부분> 흡수 공격 전용 히트스톱
+            var visual =
+                piece != null
+                    ? piece.GetComponent<PieceVisualController>()
+                    : null;
+
+            SkeletonAnimation actor = null;
+
+            if (visual != null)
+            {
+                visual.GetFadeBody(out actor);
+            }
+
+            var clock =
+                new PixelHitEffect.ContactClock(
+                    actor,
+                    1,
+                    0f,
+                    finalAbsorb ? 0.12f : 0.08f
+                );
+
+            ReleaseAbsorbStop();
+
+            absorbStop = clock;
+
+            try
+            {
+                clock.Join();
+
+                while (absorbStop == clock &&
+                       clock.Stopped)
+                {
+                    yield return null;
+
+                    if (absorbStop == clock &&
+                        Time.timeScale > 0f)
+                    {
+                        clock.Advance();
+                    }
+                }
+            }
+            finally
+            {
+                if (absorbStop == clock)
+                {
+                    ReleaseAbsorbStop();
+                }
+            }
         }
 
         // <변경부분> 흡수 공격은 Down_Absorb가 완전히 끝난 뒤에만
@@ -650,8 +749,25 @@ public partial class PieceAnimationManager : MonoBehaviour
 
         // <변경부분> 기존 충격 피드백과 같은 순간에
         // 방어막 반짝임 및 충격파 연출을 요청한다.
-        PixelHitEffect.Strike(piece, blockedImpactPosition, true);
+        // <변경부분> 방어 성공 시 약한 눌림과 반동
+        PieceHitSquash.Target.Hit(
+            piece,
+            1.08f,
+            .90f,
+            .05f,
+            true
+        );
+
+        var blockedFx = PixelHitEffect.Strike(
+            piece,
+            blockedImpactPosition,
+            true
+        );
+
         onBlockedImpact?.Invoke();
+
+        while (blockedFx != null && blockedFx.InHitStop)
+            yield return null;
 
         // 기물이 중간에 제거되었으면 Sorting Order 복구 후 종료
         if (piece == null)

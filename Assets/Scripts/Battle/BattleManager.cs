@@ -371,6 +371,22 @@ public partial class BattleManager : MonoBehaviour
         get { return isActionAnimating; }
     }
 
+
+    // =====================================================
+    // 전투 카메라 확대 / 축소 잠금
+    // =====================================================
+
+    internal BossBattleController ZoomBoss { get; set; }
+
+
+    public bool IsManualZoomLocked =>
+        isActionAnimating ||
+        isAttackChanceSequenceLocked ||
+        isResolvingBossSlamCapture ||
+        Pushing ||
+        (ZoomBoss != null &&
+         ZoomBoss.BlocksManualZoom);
+
     // <변경부분> Enemy AI가 현재 Event Sequence 때문에
     // 자동 행동을 잠시 멈춰야 하는지 반환한다.
     //
@@ -447,10 +463,17 @@ public partial class BattleManager : MonoBehaviour
     // 방어막 생성, 피격, 정리 연출은
     // BattleEffectManager에 위임한다.
     private IEnumerator PlayBlockedAttackWithShield(
-        Piece attacker,
-        Piece defendedPiece,
-        Vector3 targetWorldPosition)
+      Piece attacker,
+      Piece defendedPiece,
+      Vector3 targetWorldPosition)
     {
+        // <변경부분> 방어 피격 대상 등록
+        using var squashTarget =
+            new PieceHitSquash.Target(
+                attacker,
+                defendedPiece
+            );
+
         if (battleEffectManager != null)
         {
             yield return
@@ -490,12 +513,19 @@ public partial class BattleManager : MonoBehaviour
     // onImpact에는 기존 카메라 슬로모션과
     // 흡수 대상 숨김 처리가 들어 있으므로 반드시 보존한다.
     private IEnumerator PlayAttackWithShield(
-        Piece attacker,
-        Piece defendedPiece,
-        Vector3 targetWorldPosition,
-        bool isAbsorbAction,
-        System.Action onImpact)
+       Piece attacker,
+       Piece defendedPiece,
+       Vector3 targetWorldPosition,
+       bool isAbsorbAction,
+       System.Action onImpact)
     {
+        // <변경부분> 일반 공격 및 흡수 피격 대상 등록
+        using var squashTarget =
+            new PieceHitSquash.Target(
+                attacker,
+                defendedPiece
+            );
+
         if (battleEffectManager != null)
         {
             yield return
@@ -765,6 +795,9 @@ public partial class BattleManager : MonoBehaviour
     // 기물을 선택하는 함수
     public void SelectPiece(Piece piece)
     {
+        // <변경부분> 밀어내기 중 입력 차단
+        if (Pushing) return;
+
         // <변경부분>
         // 초기 등장 연출 중에는 기물 클릭을 처리하지 않는다.
         if (isBattleIntroActive)
@@ -1211,6 +1244,9 @@ public partial class BattleManager : MonoBehaviour
 
     public void SelectTile(Tile tile)
     {
+        // <변경부분> 밀어내기 중 입력 차단
+        if (Pushing) return;
+
         // <변경부분>
         // 타일 등장 애니메이션이 끝날 때까지 클릭을 처리하지 않는다.
         if (isBattleIntroActive)
@@ -2042,6 +2078,9 @@ public partial class BattleManager : MonoBehaviour
     // 기존 정상 전투 흐름으로 진입한다.
     public void ConfirmPlayerDeployment()
     {
+        // <변경부분> 밀어내기 중 배치 확정 차단
+        if (Pushing) return;
+
         if (isPlayerDeploymentPhase == false ||
             isBattleAnnouncementPlaying)
         {
@@ -3869,6 +3908,11 @@ public partial class BattleManager : MonoBehaviour
 
         return null;
     }
+
+    // <변경부분> 마지막 흡수 공격의 히트스톱 강도 판정
+    internal bool IsFinalAbsorbHit =>
+        !IsBossBattleStage &&
+        FindSingleRemainingEnemyPiece() != null;
 
     // <변경부분> Enemy 기물이 정확히 1기 남았을 때만
     // 해당 기물을 반환한다. 0기 또는 2기 이상이면 null을 반환한다.
@@ -5999,7 +6043,12 @@ public partial class BattleManager : MonoBehaviour
     private bool isResolvingTurnEnd;
     private void EndTurn()
     {
-        if (isResolvingTurnEnd || isBattleEnded) return;
+        if (isResolvingTurnEnd ||
+            isBattleEnded ||
+            isAttackChanceSequenceLocked)
+        {
+            return;
+        }
         PieceTeam team = currentTurn == BattleTurn.Player ? PieceTeam.Player : PieceTeam.Enemy;
         if (pieceManager != null && pieceManager.HasTurnEndTeleport(team))
         {
@@ -6145,8 +6194,23 @@ public partial class BattleManager : MonoBehaviour
         // 마지막 적 강제 흡수 버튼 표시 여부를 갱신한다.
         RefreshLastEnemyAbsorbOpportunity();
 
+
+        // <변경부분>
+        // 플레이어 턴이 종료되고 Enemy 턴에 진입하는 순간
+        // Attack Chance 카운트를 1회 감소시킨다.
+        //
+        // 보스 복귀가 시작되면 일반 AI 실행을 보류한다.
+
+        if (currentTurn == BattleTurn.Enemy &&
+            TryProcessBossAttackChanceTurn())
+        {
+            return;
+        }
+
+
         // <변경부분> 턴 상태 갱신이 모두 끝난 뒤
         // 새 턴 주체를 AI 매니저에 전달한다.
+
         if (battleAIManager != null)
         {
             battleAIManager.HandleTurnStarted(

@@ -19,7 +19,7 @@ MonoBehaviour:
   characterFill:
     enabled: 1
     color: {r: 0.8217349, g: 0.50628924, b: 1, a: 1}
-    intensity: 0.65
+    intensity: 1
     falloffIntensity: 0.5
     localPosition: {x: 0.7, y: -1.84, z: 0}
     localEulerAngles: {x: -0, y: 0, z: 180.39148}

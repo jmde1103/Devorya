@@ -304,6 +304,24 @@ public partial class BattleManager
                     );
         }
 
+        // <변경부분>
+        // 보드 외부 이동 및 착지 영역의
+        // 렌더링 정렬 정보를 적용한다.
+        //
+        // 논리 점유가 없는 경우에도
+        // 보스와 일반 기물의 깊이 관계를 유지한다.
+
+        if (!preview &&
+            !visibilityBossController.HasBoardOccupancy &&
+            visibilityBossController.VisualLandingArea
+                is RectInt visualArea)
+        {
+            area = visualArea;
+
+            preview = true;
+        }
+
+
         // Move 및 Slam 예정 영역이 없는 경우
         // 기존 실제 점유 영역을 사용한다.
         if (!preview)

@@ -282,7 +282,7 @@ public partial class BattleManager
                     var victims = new List<Piece>(targets.Count);
                     foreach (var snapshot in targets) victims.Add(snapshot.piece);
                     BossSlamCaptureFeedback.Play(victims,
-                        (cornerA.transform.position + cornerB.transform.position) * 0.5f);
+                        (cornerA.transform.position + cornerB.transform.position) * 0.5f, bossController);
                 }
                 catch (System.Exception error)
                 {

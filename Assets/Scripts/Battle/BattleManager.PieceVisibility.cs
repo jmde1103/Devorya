@@ -223,6 +223,13 @@ public partial class BattleManager
 
     private void TickPieceFades()
     {
+        // <변경부분>
+        // 보스 소환 페이드인은 일반 가림 설정과
+        // 독립적으로 갱신한다.
+
+        TickBossSummonFades();
+
+
         // 전투 종료 및 등장 연출 중에는
         // 모든 기물을 원래 상태로 복원한다.
 
@@ -329,17 +336,21 @@ public partial class BattleManager
                  y++)
             {
                 Piece p =
-                    pieceManager.GetPieceAt(
-                        x,
-                        y
-                    );
+     pieceManager.GetPieceAt(
+         x,
+         y
+     );
 
-                // 선택하거나 호버 중인 기물 자체는
-                // 반투명 처리하지 않는다.
+                // <변경부분>
+                // 빈 타일, 선택 기물, 호버 기물,
+                // 비활성 기물 및 소환 페이드인 중인 기물은
+                // 일반 가림 처리 대상에서 제외한다.
+
                 if (p == null ||
                     p == selected ||
                     p == focus ||
-                    !p.isActiveAndEnabled)
+                    !p.isActiveAndEnabled ||
+                    summonFades.ContainsKey(p))
                 {
                     continue;
                 }

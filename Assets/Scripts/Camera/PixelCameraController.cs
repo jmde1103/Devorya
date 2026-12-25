@@ -1034,9 +1034,13 @@ public class PixelCameraController : MonoBehaviour
         // 목표 위치를 계산하기 때문에,
         // 이동 도중 WorldRoot Scale이 바뀌면
         // 저장된 목표 위치와 실제 Tile 위치가 어긋날 수 있다.
+        // <변경부분>
+        // 일반 기물 행동 및 보스 이동 / 슬램 /
+        // 착지 웨이브 / 밀어내기 연출 중 확대 축소 차단
+
         bool isBattleActionAnimating =
             BattleManager.Instance != null &&
-            BattleManager.Instance.IsActionAnimating;
+            BattleManager.Instance.IsManualZoomLocked;
 
         if (isBattleActionAnimating)
         {

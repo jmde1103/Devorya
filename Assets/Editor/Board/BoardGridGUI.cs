@@ -43,7 +43,9 @@ public static class BoardGridGUI
         out Vector2Int clickedTile,
         Func<Vector2Int, string> getTileLabel = null,
         float tileAspectRatio = 2f,
-        bool showHover = true)
+        bool showHover = true,
+        RectInt? customSelectedArea = null,
+        Vector2Int? areaStartTile = null)
     {
         clickedTile = default;
 
@@ -182,6 +184,17 @@ public static class BoardGridGUI
                 out selectedArea
             );
 
+        // <변경부분>
+        // 외부에서 전달받은 사용자 지정 영역 표시
+
+        if (customSelectedArea.HasValue)
+        {
+            selectedArea = customSelectedArea.Value;
+
+            hasSelectedArea = true;
+        }
+
+
         RectInt hoverArea = default;
 
         bool hasHoverArea =
@@ -194,6 +207,29 @@ public static class BoardGridGUI
                 true,
                 out hoverArea
             );
+
+
+        // <변경부분>
+        // 영역 선택 중 시작점부터 현재 마우스 위치까지
+        // 선택 예정 영역을 실시간으로 표시한다.
+
+        if (showHover &&
+            areaStartTile.HasValue &&
+            hoveredTile.HasValue)
+        {
+            Vector2Int start = areaStartTile.Value;
+
+            Vector2Int end = hoveredTile.Value;
+
+            hoverArea = new RectInt(
+                Mathf.Min(start.x, end.x),
+                Mathf.Min(start.y, end.y),
+                Mathf.Abs(start.x - end.x) + 1,
+                Mathf.Abs(start.y - end.y) + 1
+            );
+
+            hasHoverArea = true;
+        }
 
 
         // =================================================

@@ -991,7 +991,12 @@ public class BattleTileImpactWave : MonoBehaviour
 
                 TransformState pieceState = null;
 
+                // <변경부분>
+                // 밀려나는 기물은 전용 포물선 애니메이션에서
+                // 타일 높이를 반영하므로 직접 이동 대상에서 제외한다.
+
                 if (piece != null &&
+                    !pieceManager.slamFlying.Contains(piece) &&
                     !piece.transform.IsChildOf(
                         tile.transform))
                 {

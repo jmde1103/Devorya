@@ -160,6 +160,40 @@ public class BossSlamController : MonoBehaviour
         };
 
 
+    // <변경부분>
+    // Slam End 전용 착지 충격파.
+    // 배틀 타일 및 배경 타일 공통 적용.
+
+    [Header("Slam Impact Wave")]
+
+    [SerializeField]
+    private BossGroundWaveSettings slamImpactWave =
+        new BossGroundWaveSettings
+        {
+            enableWave = true,
+
+            waveHeight = 0.55f,
+
+            waveInterval = 0.065f,
+
+            bounceDuration = 0.55f,
+
+            maximumWaveRange = 6f,
+
+            distanceFalloff = 0.85f,
+
+            minimumStrength = 0.35f,
+
+            affectOccupiedTiles = false,
+
+            affectPieces = true,
+
+            affectBackgroundTiles = true,
+
+            useUnscaledTime = false
+        };
+
+
     [Header("Slam Board Test")]
 
     [SerializeField]
@@ -215,6 +249,29 @@ public class BossSlamController : MonoBehaviour
     private bool hasActiveImpactArea;
 
     private int activeWaveVersion;
+
+    // <변경부분> 보드 및 자유 좌표 Slam의
+    // 실제 웨이브 점유 영역 크기 계산
+
+    private Vector2Int ActiveSlamWaveSize =>
+        hasActiveImpactArea
+            ? activeImpactArea.size
+            : (runtimeOccupancySize.x > 0 &&
+               runtimeOccupancySize.y > 0
+                ? runtimeOccupancySize
+                : testOccupancySize);
+
+
+    // <변경부분>
+    // Board Picker에서 실제 Slam 점유 크기 조회
+
+#if UNITY_EDITOR
+    public Vector2Int SlamPickerSize =>
+        runtimeOccupancySize.x > 0 &&
+        runtimeOccupancySize.y > 0
+            ? runtimeOccupancySize
+            : testOccupancySize;
+#endif
 
 
     public bool IsSlamming { get; private set; }
@@ -495,12 +552,13 @@ public class BossSlamController : MonoBehaviour
             // ---------------------------------------------
 
             // <변경부분>
-            // 이전 Slam의 충격파 영역을 재사용하지 않는다.
+            // 일반 좌표 Slam에서도 웨이브를 사용할 수 있도록
+            // 현재 연결된 Wave Controller를 유지한다.
             //
             // Board Slam인 경우 TrySlamToBoardTile에서
             // 새로운 점유 영역을 전달한다.
 
-            activeImpactWave = null;
+            activeImpactWave = tileImpactWave;
 
             activeImpactArea = default;
 
@@ -624,17 +682,16 @@ public class BossSlamController : MonoBehaviour
             // 이미 Impact 시점에 도달한 경우에는
             // 불필요한 도약 Wave를 생략한다.
 
-            if (hasActiveImpactArea &&
-                activeImpactWave != null &&
+            // <변경부분> 배틀 타일 외부에서도
+            // 실제 도약 위치를 기준으로 웨이브 실행
+
+            if (activeImpactWave != null &&
                 slamTakeoffWave != null &&
                 slamTakeoffWave.enableWave &&
                 time < impact)
             {
                 Vector2Int occupancySize =
-                    new Vector2Int(
-                        activeImpactArea.width,
-                        activeImpactArea.height
-                    );
+                    ActiveSlamWaveSize;
 
                 if (activeImpactWave.TryPlayTakeoffWave(
                         from,
@@ -707,19 +764,30 @@ public class BossSlamController : MonoBehaviour
             // Takeoff Wave가 없거나 이미 종료된 경우에도
             // 기존 Slam Impact를 정상적으로 실행한다.
 
-            if (hasActiveImpactArea &&
-                activeImpactWave != null)
+            // <변경부분>
+            // Slam End 전용 착지 웨이브.
+            //
+            // 배틀 타일 지정 및 자유 좌표 Slam 모두
+            // 실제 착지 월드 위치를 기준으로 실행한다.
+            //
+            // 기존 Takeoff Wave가 남아 있는 경우
+            // 먼저 복구한 후 착지 충격파를 실행한다.
+
+            if (activeImpactWave != null &&
+                slamImpactWave != null &&
+                slamImpactWave.enableWave)
             {
                 int takeoffWaveVersion =
                     activeWaveVersion;
 
                 bool impactStarted =
-                    activeImpactWave
-                        .TryPlayBoardImpactAfterTakeoff(
-                            activeImpactArea,
-                            takeoffWaveVersion,
-                            out int impactWaveVersion
-                        );
+                    activeImpactWave.TryPlayWorldImpactAfterTakeoff(
+                        to,
+                        ActiveSlamWaveSize,
+                        slamImpactWave,
+                        takeoffWaveVersion,
+                        out int impactWaveVersion
+                    );
 
                 if (impactStarted)
                 {
@@ -728,7 +796,8 @@ public class BossSlamController : MonoBehaviour
 
                     Debug.Log(
                         $"[BossSlam] Impact Wave 실행 | " +
-                        $"Area: {activeImpactArea} | " +
+                        $"Position: {to} | " +
+                        $"Size: {ActiveSlamWaveSize} | " +
                         $"Version: {activeWaveVersion}",
                         this
                     );

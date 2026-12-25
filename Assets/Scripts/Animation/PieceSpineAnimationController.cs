@@ -98,6 +98,45 @@ public class PieceSpineAnimationController : MonoBehaviour
         SetLoopAnimation(selectIdleAnimation);
     }
 
+    // <변경부분>
+    // 보스 소환 시 Born 애니메이션 재생 가능 여부 확인
+
+    public bool TryPlaySummonBorn()
+    {
+        if (!isActiveAndEnabled ||
+            skeletonAnimation == null ||
+            !skeletonAnimation.isActiveAndEnabled ||
+            skeletonAnimation.skeletonDataAsset == null ||
+            string.IsNullOrWhiteSpace(bornAnimation))
+        {
+            return false;
+        }
+
+        var data =
+            skeletonAnimation.skeletonDataAsset
+                .GetSkeletonData(true);
+
+        if (data == null)
+        {
+            return false;
+        }
+
+        var animation =
+            data.FindAnimation(bornAnimation);
+
+        if (animation == null ||
+            animation.Duration <= 0f ||
+            skeletonAnimation.AnimationState == null)
+        {
+            return false;
+        }
+
+        StartCoroutine(PlayBornRoutine());
+
+        return true;
+    }
+
+
     // <변경부분> 생성 또는 변형 애니메이션 재생
     public IEnumerator PlayBornRoutine()
     {

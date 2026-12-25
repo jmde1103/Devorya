@@ -11,6 +11,90 @@ public sealed class PixelHitEffect : MonoBehaviour
     [SerializeField, InspectorName("연속 타격 간격"), Min(0)] float spacing = .12f;
     [SerializeField, InspectorName("최대 연속 타격 시간"), Min(0)] float sequenceLimit = .42f;
     [SerializeField, InspectorName("발사 시간"), Min(.15f)] float launchSeconds = .42f;
+    [SerializeField, InspectorName("히트스톱 시간 (초)"), Range(0f,.12f)]
+    float hitStopSeconds = .05f;
+
+    // One local clock per attack. All copies see the same impact frame regardless of Update order.
+    internal sealed class ContactClock
+    {
+        readonly Spine.Unity.SkeletonAnimation actor;
+        readonly float gap, duration;
+        readonly int count;
+        Spine.TrackEntry frozen;
+        float savedSpeed, remaining;
+        int next = 1, frameIndex, users;
+        internal float Elapsed { get; private set; }
+        internal bool Stopped => remaining > 0f;
+
+        internal ContactClock(Spine.Unity.SkeletonAnimation actor, int count, float gap, float seconds)
+        {
+            this.actor = actor;
+            this.count = count;
+            this.gap = gap;
+            duration = Mathf.Clamp(seconds, 0f, .12f);
+            frameIndex = Time.frameCount;
+        }
+
+        internal void Join()
+        {
+            if (++users == 1) Freeze();
+        }
+
+        void Freeze()
+        {
+            remaining = duration;
+            if (!Stopped || !actor || !actor.isActiveAndEnabled) return;
+            var state = actor.AnimationState?.GetTrack(0);
+            if (state == null || state.TimeScale <= 0f) return;
+            savedSpeed = state.TimeScale;
+            frozen = state;
+            state.TimeScale = 0f;
+        }
+
+        void Resume()
+        {
+            if (frozen != null && actor && actor.AnimationState?.GetTrack(0) == frozen && frozen.TimeScale == 0f)
+                frozen.TimeScale = savedSpeed;
+            frozen = null;
+            remaining = 0f;
+        }
+
+        internal void Leave()
+        {
+            if (--users == 0) Resume();
+        }
+
+        internal void Advance()
+        {
+            if (frameIndex == Time.frameCount) return;
+            frameIndex = Time.frameCount;
+            float dt = Time.unscaledDeltaTime;
+            if (Stopped)
+            {
+                remaining -= dt;
+                if (Stopped) return;
+                dt = -remaining;
+                Resume();
+            }
+            Elapsed += dt;
+            if (gap > 0f && next < count && Elapsed >= next * gap)
+            {
+                Elapsed = next * gap;
+                next++;
+                Freeze();
+            }
+        }
+    }
+
+    ContactClock contact;
+    float offset;
+    internal bool InHitStop => contact != null && contact.Stopped;
+    internal ContactClock NewClock(Spine.Unity.SkeletonAnimation actor, int count, float gap)
+    {
+        // Cap the extra freeze time for a full 3x3 slam.
+        return new ContactClock(actor, count, gap, Mathf.Min(hitStopSeconds, .24f / Mathf.Max(1, count)));
+    }
+
     internal float Gap(int count) => Mathf.Min(spacing, sequenceLimit / Mathf.Max(1, count-1));
 
     static readonly System.Random Variants = new System.Random();
@@ -31,7 +115,7 @@ public sealed class PixelHitEffect : MonoBehaviour
         return null;
     }
 
-    internal bool HoldingImpact => ownsClock && Time.timeScale > 0f && age < stopAt;
+    internal bool HoldingImpact => InHitStop || (ownsClock && age < stopAt);
 
     public static PixelHitEffect Strike(Piece target, Vector3 point, bool slow)
     {
@@ -42,15 +126,23 @@ public sealed class PixelHitEffect : MonoBehaviour
             var fx = Instantiate(asset, point, Quaternion.identity, target.transform.parent);
             fx.transform.localScale = asset.transform.localScale;
             fx.gameObject.layer = target.gameObject.layer;
-            fx.Begin(Variants.Next(5), 0, slow && Mathf.Approximately(Time.timeScale, 1f), 0, null);
+            var visual = target.GetComponent<PieceVisualController>();
+            Spine.Unity.SkeletonAnimation actor = null;
+            if (visual) visual.GetFadeBody(out actor);
+            bool standard = slow && Mathf.Approximately(Time.timeScale, 1f);
+            fx.Begin(Variants.Next(5), 0, standard, 0, null,
+                standard ? fx.NewClock(actor, 1, 0f) : null);
             return fx;
         }
         catch (System.Exception ex) { Debug.LogException(ex); return null; }
     }
 
     internal void Begin(int variant, float delay, bool slow, float extra,
-        BossSlamCaptureFeedback.Flight copy)
+        BossSlamCaptureFeedback.Flight copy, ContactClock clock = null)
     {
+        contact = clock;
+        offset = delay;
+        contact?.Join();
         flight = copy;
         view = GetComponent<SpriteRenderer>();
         row = variant;
@@ -70,7 +162,12 @@ public sealed class PixelHitEffect : MonoBehaviour
         if (!started) return;
         if (ownsClock && !Mathf.Approximately(Time.timeScale, writtenScale)) ReleaseClock();
         if (Time.timeScale <= 0f) return;
-        age += Time.unscaledDeltaTime;
+        if (contact != null)
+        {
+            contact.Advance();
+            age = contact.Elapsed - offset;
+        }
+        else age += Time.unscaledDeltaTime;
         Tick();
     }
 
@@ -78,7 +175,7 @@ public sealed class PixelHitEffect : MonoBehaviour
     {
         if (!view || !sheet) { Destroy(gameObject); return; }
         // Landing feedback has priority. Never overwrite another time owner.
-        if (!attempted && age >= 0 && age < stopAt && slowScale < 1f &&
+        if (!InHitStop && !attempted && age >= 0 && age < stopAt && slowScale < 1f &&
             Mathf.Approximately(Time.timeScale, 1f))
         {
             attempted = ownsClock = true;
@@ -107,6 +204,11 @@ public sealed class PixelHitEffect : MonoBehaviour
         if (index >= 16 && !flying && age >= stopAt) Destroy(gameObject);
     }
 
+    void LateUpdate()
+    {
+        flight?.SyncDepth();
+    }
+
     void ReleaseClock()
     {
         if (!ownsClock) return;
@@ -117,12 +219,16 @@ public sealed class PixelHitEffect : MonoBehaviour
 
     void OnDisable()
     {
+        contact?.Leave();
+        contact = null;
         ReleaseClock();
         if (started) Destroy(gameObject);
     }
 
     void OnDestroy()
     {
+        contact?.Leave();
+        contact = null;
         ReleaseClock();
         if (frame) Destroy(frame);
         flight?.Dispose();

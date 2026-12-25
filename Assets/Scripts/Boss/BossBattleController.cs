@@ -52,6 +52,16 @@ public class BossBattleController : MonoBehaviour
 
 
     // =====================================================
+    // Boss Summon
+    // =====================================================
+
+    [Header("Boss Summon")]
+
+    [SerializeField, InspectorName("보스 소환 데이터")]
+    private BossSummonData summonData;
+
+
+    // =====================================================
     // Boss Slam Capture
     // =====================================================
 
@@ -62,6 +72,29 @@ public class BossBattleController : MonoBehaviour
 
     [SerializeField]
     private bool enableSlamCapture = true;
+
+    // <변경부분> 일반 이동 착지 캡처 활성화
+    [SerializeField, InspectorName("일반 이동 착지 캡처")]
+    private bool enableMoveCapture = true;
+
+    // <변경부분> 슬램 밀어내기 방향
+    [SerializeField, InspectorName("슬램 밀어내기 방향")]
+    private SlamPushDirection pushDirection =
+        SlamPushDirection.SE;
+
+    // <변경부분> 슬램 밀어내기 대상
+    [SerializeField, InspectorName("슬램 밀어내기 대상")]
+    private SlamPushTarget pushTarget =
+        SlamPushTarget.Both;
+
+
+    // <변경부분>
+    // 배틀 보드 외부 Slam 착지 시에도
+    // 기존 밀어내기 방향 및 대상 설정을 적용한다.
+
+    [SerializeField, InspectorName("배경 타일 슬램 밀어내기")]
+    [Tooltip("보드 외부에 슬램으로 착지해도 지정된 진영의 기물을 밀어냅니다.")]
+    private bool enableBackgroundSlamPush = false;
 
 
     // =====================================================
@@ -158,6 +191,18 @@ public class BossBattleController : MonoBehaviour
     private bool pendingLandingNeedsRefresh;
 
 
+    // <변경부분>
+    // 보드 외부 보스의 렌더링 전용 영역.
+    // 실제 타일 점유 및 Capture에는 사용하지 않는다.
+
+    private RectInt? outsideSortingArea;
+
+    internal RectInt? VisualLandingArea =>
+        hasPendingLandingArea
+            ? (RectInt?)pendingLandingArea
+            : outsideSortingArea;
+
+
     // =====================================================
     // Runtime Properties
     // =====================================================
@@ -194,7 +239,493 @@ public class BossBattleController : MonoBehaviour
         currentHP;
 
     public bool IsInitialized =>
-    bossInstance != null;
+        bossInstance != null;
+
+
+    // =====================================================
+    // Boss Summon
+    // =====================================================
+
+    // =====================================================
+    // Attack Chance Settings
+    // =====================================================
+
+    [Header("Attack Chance Settings")]
+
+    [SerializeField, Min(1)]
+    private int attackChanceTurns = 3;
+
+    [SerializeField]
+    private bool playAttackChanceEnd = true;
+
+    [SerializeField, Min(0.01f)]
+    private float attackChanceEndPlaybackSpeed = 1f;
+
+    [SerializeField, Min(0f)]
+    private float attackChanceMoveMix = 0.05f;
+
+
+    [Header("Attack Chance Return")]
+
+    [SerializeField]
+    private Transform attackChanceReturnPoint;
+
+
+    [Header("Attack Chance Runtime")]
+
+    [SerializeField]
+    private int remainingAttackChanceTurns;
+
+
+    // <변경부분>
+    // 확대 / 축소에 대응하기 위해
+    // Boss Visual Root 기준 로컬 좌표로 저장한다.
+
+    private Vector3 initialBossGroundLocal;
+
+
+    // =====================================================
+    // 보스 연출 중 카메라 Zoom 잠금
+    // =====================================================
+
+    internal bool BlocksManualZoom =>
+        IsInitialized &&
+        (
+            (movementController != null &&
+             movementController.IsMoving) ||
+
+            pendingLandingNeedsRefresh ||
+
+            (tileImpactWave != null &&
+             tileImpactWave.IsPlaying)
+        );
+
+    private bool isAttackChanceActive;
+
+    private bool isAttackChanceReturning;
+
+    private bool attackChanceTakeoffHandled;
+
+
+    public bool IsAttackChanceActive =>
+        isAttackChanceActive;
+
+    public bool IsAttackChanceReturning =>
+        isAttackChanceReturning;
+
+    public int RemainingAttackChanceTurns =>
+        remainingAttackChanceTurns;
+
+
+    public bool TrySummonPieces()
+    {
+        if (!Application.isPlaying ||
+            !isActiveAndEnabled ||
+            !IsInitialized ||
+            battleManager == null ||
+            summonData == null ||
+            movementController == null ||
+            movementController.IsMoving ||
+            pendingLandingNeedsRefresh ||
+            (tileImpactWave != null &&
+             tileImpactWave.IsPlaying))
+        {
+            Debug.LogWarning(
+                "[BossSummon] 보스 상태 또는 소환 데이터를 확인하세요.",
+                this
+            );
+
+            return false;
+        }
+
+        return battleManager.TrySummonBossPieces(
+            this,
+            summonData
+        );
+    }
+
+    // =====================================================
+    // Attack Chance 시작
+    // =====================================================
+
+    [ContextMenu("Boss Test/Start Attack Chance")]
+    private void TestStartAttackChance()
+    {
+        TryStartAttackChance();
+    }
+
+
+    public bool TryStartAttackChance()
+    {
+        if (!Application.isPlaying ||
+            !isActiveAndEnabled ||
+            !IsInitialized ||
+            isAttackChanceActive ||
+            isAttackChanceReturning ||
+            battleManager == null ||
+            movementController == null ||
+            movementController.IsMoving ||
+            animationController == null ||
+            !animationController.isActiveAndEnabled ||
+            !HasBoardOccupancy ||
+            pendingLandingNeedsRefresh ||
+            (tileImpactWave != null &&
+             tileImpactWave.IsPlaying))
+        {
+            Debug.LogWarning(
+                "[AttackChance] 현재 시작할 수 없는 상태입니다.",
+                this
+            );
+
+            return false;
+        }
+
+
+        // 필수 애니메이션 확인
+
+        if (!animationController.HasAnimation(
+                BossAnimationKey.AttackChanceStart) ||
+            !animationController.HasAnimation(
+                BossAnimationKey.AttackChanceIdle) ||
+            !animationController.HasAnimation(
+                BossAnimationKey.MoveStart) ||
+            !animationController.HasAnimation(
+                BossAnimationKey.MoveEnd))
+        {
+            Debug.LogWarning(
+                "[AttackChance] 필수 애니메이션이 없습니다.",
+                this
+            );
+
+            return false;
+        }
+
+        if (playAttackChanceEnd &&
+            !animationController.HasAnimation(
+                BossAnimationKey.AttackChanceEnd))
+        {
+            Debug.LogWarning(
+                "[AttackChance] Attack Chance End가 없습니다.",
+                this
+            );
+
+            return false;
+        }
+
+
+        // 복귀 위치 검증
+
+        Vector3 destination =
+            GetAttackChanceReturnPosition();
+
+        if (boardManager == null ||
+            activeBossData == null ||
+            !BossBoardPositionUtility.TryResolveWorldArea(
+                boardManager,
+                destination,
+                activeBossData.occupancySize,
+                out RectInt returnArea))
+        {
+            Debug.LogWarning(
+                "[AttackChance] 복귀 위치를 계산할 수 없습니다.",
+                this
+            );
+
+            return false;
+        }
+
+        RectInt battleArea = new RectInt(
+            0,
+            0,
+            boardManager.Width,
+            boardManager.Height
+        );
+
+        if (battleArea.Overlaps(returnArea))
+        {
+            Debug.LogWarning(
+                "[AttackChance] 복귀 위치가 배틀 보드와 겹칩니다.",
+                this
+            );
+
+            return false;
+        }
+
+
+        if (!battleManager.TryBeginBossAttackChance(this))
+        {
+            return false;
+        }
+
+        remainingAttackChanceTurns =
+            Mathf.Max(1, attackChanceTurns);
+
+        isAttackChanceActive = true;
+
+        isAttackChanceReturning = false;
+
+        attackChanceTakeoffHandled = false;
+
+        StartCoroutine(
+            PlayAttackChanceStartRoutine()
+        );
+
+        return true;
+    }
+
+
+    private Vector3 GetAttackChanceReturnPosition()
+    {
+        // 직접 지정한 복귀 위치 우선 사용
+
+        if (attackChanceReturnPoint != null)
+        {
+            return attackChanceReturnPoint.position;
+        }
+
+
+        // <변경부분>
+        // 현재 확대 / 축소 배율이 적용된
+        // 실제 복귀 월드 좌표를 다시 계산한다.
+
+        return bossVisualRoot.TransformPoint(
+            initialBossGroundLocal
+        );
+    }
+
+
+    private System.Collections.IEnumerator
+        PlayAttackChanceStartRoutine()
+    {
+        yield return animationController.PlayOnceRoutine(
+            BossAnimationKey.AttackChanceStart,
+            BossAnimationKey.AttackChanceIdle
+        ); battleManager.CancelBossAttackChance(this);
+
+        if (!IsInitialized ||
+            !isAttackChanceActive ||
+            battleManager == null)
+        {
+            yield break;
+        }
+
+        battleManager.FinishBossAttackChanceStart(this);
+
+        Debug.Log(
+            $"[AttackChance] 시작 완료 | " +
+            $"남은 턴: {remainingAttackChanceTurns}",
+            this
+        );
+    }
+
+
+    // =====================================================
+    // 플레이어 턴 종료 시 카운트 감소
+    // =====================================================
+
+    internal bool ConsumeAttackChanceTurn()
+    {
+        if (!isAttackChanceActive ||
+            isAttackChanceReturning ||
+            !IsInitialized)
+        {
+            return false;
+        }
+
+        remainingAttackChanceTurns =
+            Mathf.Max(
+                0,
+                remainingAttackChanceTurns - 1
+            );
+
+        Debug.Log(
+            $"[AttackChance] 남은 턴: " +
+            $"{remainingAttackChanceTurns}",
+            this
+        );
+
+        return remainingAttackChanceTurns == 0;
+    }
+
+
+    // =====================================================
+    // Attack Chance End → Move Start
+    // =====================================================
+
+    internal System.Collections.IEnumerator
+        PlayAttackChanceReturnRoutine()
+    {
+        isAttackChanceReturning = true;
+
+        attackChanceTakeoffHandled = false;
+
+
+        // Attack Chance End 실행
+        // 일반 Idle을 중간에 재생하지 않는다.
+
+        if (playAttackChanceEnd)
+        {
+            System.Collections.IEnumerator endRoutine =
+                animationController.PlayOnceRoutine(
+                    BossAnimationKey.AttackChanceEnd
+                );
+
+            bool speedApplied = false;
+
+            while (endRoutine.MoveNext())
+            {
+                if (!IsInitialized ||
+                    !isAttackChanceActive)
+                {
+                    yield break;
+                }
+
+                if (!speedApplied)
+                {
+                    var skeleton =
+                        animationController.SkeletonAnimation;
+
+                    if (skeleton != null &&
+                        skeleton.AnimationState != null)
+                    {
+                        var track =
+                            skeleton.AnimationState.GetTrack(0);
+
+                        if (track != null)
+                        {
+                            track.TimeScale =
+                                Mathf.Max(
+                                    0.01f,
+                                    attackChanceEndPlaybackSpeed
+                                );
+
+                            speedApplied = true;
+                        }
+                    }
+                }
+
+                yield return endRoutine.Current;
+            }
+        }
+
+
+        if (!IsInitialized ||
+            !isAttackChanceActive ||
+            movementController == null ||
+            animationController == null)
+        {
+            yield break;
+        }
+
+
+        // End 마지막 자세에서 즉시 Move Start로 전환
+
+        Vector3 destination =
+            GetAttackChanceReturnPosition();
+
+        if (!movementController.TryMoveTo(destination))
+        {
+            Debug.LogWarning(
+                "[AttackChance] 배경 복귀 이동 실패",
+                this
+            );
+
+            animationController.PlayIdle();
+
+            ResetAttackChanceState();
+
+            yield break;
+        }
+
+
+        // End → Move Start 연결 보간
+
+        var moveSkeleton =
+            animationController.SkeletonAnimation;
+
+        if (moveSkeleton != null &&
+            moveSkeleton.AnimationState != null)
+        {
+            var moveTrack =
+                moveSkeleton.AnimationState.GetTrack(0);
+
+            if (moveTrack != null)
+            {
+                moveTrack.MixDuration =
+                    Mathf.Max(
+                        0f,
+                        attackChanceMoveMix
+                    );
+            }
+        }
+
+
+        while (IsInitialized &&
+               movementController != null &&
+               movementController.IsMoving)
+        {
+            yield return null;
+        }
+
+
+        if (IsInitialized)
+        {
+            Debug.Log(
+                "[AttackChance] 배경 복귀 완료",
+                this
+            );
+        }
+
+        ResetAttackChanceState();
+    }
+
+
+    internal void ResetAttackChanceState()
+    {
+        remainingAttackChanceTurns = 0;
+
+        isAttackChanceActive = false;
+
+        isAttackChanceReturning = false;
+
+        attackChanceTakeoffHandled = false;
+    }
+
+
+    [ContextMenu("Boss Summon/소환 테스트")]
+    private void TestBossSummon()
+    {
+        if (battleManager == null ||
+            !battleManager.CanUseManualCameraDrag ||
+            (battleManager.CurrentTurn != BattleTurn.Player &&
+             !battleManager.IsPlayerDeploymentPhase))
+        {
+            Debug.LogWarning(
+                "[BossSummon] 플레이어 대기 상태에서 테스트하세요.",
+                this
+            );
+
+            return;
+        }
+
+        TrySummonPieces();
+    }
+
+
+    [ContextMenu("Boss Summon/생존 기물 확인")]
+    private void CheckBossSummonedPieces()
+    {
+        if (battleManager == null)
+        {
+            return;
+        }
+
+        Debug.Log(
+            $"[BossSummon] 남은 소환 기물 수: " +
+            $"{battleManager.GetAliveBossSummonCount()}",
+            this
+        );
+    }
 
 
     // =====================================================
@@ -484,6 +1015,31 @@ public class BossBattleController : MonoBehaviour
         bossInstance.transform.position +=
             positionOffset;
 
+        // <변경부분>
+        // 최초 보스 생성 위치를 배경 복귀 위치로 저장한다.
+
+        initialBossGroundLocal =
+            bossVisualRoot.InverseTransformPoint(
+                movementController.MovementRoot.position
+            );
+
+
+        // <변경부분>
+        // 카메라 확대 / 축소 잠금 판정 대상 등록
+
+        if (battleManager != null)
+        {
+            battleManager.ZoomBoss = this;
+        }
+
+        remainingAttackChanceTurns = 0;
+
+        isAttackChanceActive = false;
+        isAttackChanceReturning = false;
+        attackChanceTakeoffHandled = false;
+
+
+
 
         // -------------------------------------------------
         // 런타임 데이터 초기화
@@ -755,6 +1311,11 @@ public class BossBattleController : MonoBehaviour
 
     public void ClearBossOccupancy()
     {
+        // <변경부분>
+        // 이전 보드 외부 정렬 정보 초기화
+
+        outsideSortingArea = null;
+
         bossOccupancy.Clear();
 
         // <변경부분>
@@ -868,10 +1429,20 @@ public class BossBattleController : MonoBehaviour
     // 보드 외부 착지 시 기존 점유를 해제한다.
 
     private bool ApplyBossLandingArea(
-        RectInt area)
+       RectInt area)
     {
+        // <변경부분>
+        // 새로운 착지 위치를 기준으로 정렬 정보 갱신
+
+        outsideSortingArea = null;
+
         if (!IsBossAreaInsideBoard(area))
         {
+            // 논리 점유는 해제하되
+            // 렌더링용 영역은 유지한다.
+
+            outsideSortingArea = area;
+
             bossOccupancy.Clear();
 
             Debug.Log(
@@ -971,6 +1542,29 @@ public class BossBattleController : MonoBehaviour
 
         ClearBossOccupancy();
 
+
+        // <변경부분>
+        // Attack Chance 종료 후 배경으로 복귀하는 순간.
+        // 기존 보스 점유 영역이 해제된 직후 실행한다.
+
+        if (isAttackChanceReturning &&
+            !attackChanceTakeoffHandled &&
+            !boardLandingArea.HasValue)
+        {
+            attackChanceTakeoffHandled = true;
+
+            Debug.Log(
+                "[AttackChance] Takeoff | 소환 연출 시작 지점",
+                this
+            );
+
+            // 다음 작업
+            // 보스 몸에서 구체 발사
+            // 고정 / 랜덤 소환 위치 예약
+            // 포물선 이동 및 순차 소환
+        }
+
+
         // Board Slam은 이미 정확한 격자 영역을
         // 계산했으므로 해당 영역을 그대로 사용한다.
 
@@ -1008,17 +1602,27 @@ public class BossBattleController : MonoBehaviour
 
 
     // =====================================================
-    // Slam Landing
+    // Boss Landing / Capture
     // =====================================================
 
-    // <변경부분>
-    // Slam의 실제 Impact 이벤트에서만 호출한다.
-    //
-    // 일반 Move에서는 기존 NotifyBossLanding을 사용하므로
-    // 착지 Capture가 발생하지 않는다.
-
+    // <변경부분> Slam 착지
     public void NotifyBossSlamLanding(
         BossMovementController source)
+    {
+        ResolveBossLanding(source, true);
+    }
+
+    // <변경부분> 일반 Move 착지
+    public void NotifyBossLanding(
+        BossMovementController source)
+    {
+        ResolveBossLanding(source, false);
+    }
+
+    // <변경부분> Move와 Slam의 공통 착지 처리
+    private void ResolveBossLanding(
+        BossMovementController source,
+        bool isSlam)
     {
         if (!isActiveAndEnabled ||
             !IsInitialized ||
@@ -1029,7 +1633,7 @@ public class BossBattleController : MonoBehaviour
             return;
         }
 
-        // 현재 Slam의 Takeoff에서 준비된
+        // 이동 또는 슬램의 도약 시점에 준비된
         // 착지 예정 영역을 확인한다.
 
         bool hadPendingArea =
@@ -1038,11 +1642,57 @@ public class BossBattleController : MonoBehaviour
         RectInt expectedArea =
             pendingLandingArea;
 
-        // 기존 논리 점유 등록 기능을 재사용한다.
+        // 실제 착지 위치의 점유 영역을 먼저 확정한다.
 
-        NotifyBossLanding(source);
+        CommitBossLanding(source);
 
-        if (!enableSlamCapture)
+
+        // <변경부분>
+        // 배틀 보드 외부 Slam 밀어내기.
+        //
+        // 외부 착지는 논리 점유 및 Capture 없이
+        // 기존 밀어내기 연출만 실행한다.
+        //
+        // 일반 Move에는 적용하지 않는다.
+
+        if (isSlam &&
+            hadPendingArea &&
+            !IsBossAreaInsideBoard(expectedArea))
+        {
+            if (enableBackgroundSlamPush &&
+                pushDirection != SlamPushDirection.Off &&
+                battleManager != null &&
+                battleManager.isActiveAndEnabled &&
+                battleManager.IsBossBattleStage &&
+                boardManager != null)
+            {
+                // 실제 점유 영역이 없으므로
+                // 밀어내기 경로를 차단하지 않는다.
+                //
+                // <변경부분>
+                // 방사형 밀어내기를 위해
+                // 실제 보스 착지 영역을 별도로 전달한다.
+
+                battleManager.BeginSlamPush(
+                    new RectInt(0, 0, 0, 0),
+                    pushDirection,
+                    pushTarget,
+                    expectedArea
+                );
+            }
+
+            return;
+        }
+
+
+        // 이동 종류에 따라 캡처 활성화 여부를 결정한다.
+
+        bool captureEnabled =
+            isSlam
+                ? enableSlamCapture
+                : enableMoveCapture;
+
+        if (!captureEnabled)
         {
             return;
         }
@@ -1107,8 +1757,20 @@ public class BossBattleController : MonoBehaviour
             return;
         }
 
+        // <변경부분> 슬램일 때만 외부 기물 밀어내기
+        // 착지 영역의 캡처 및 사망 효과 처리 이후 실행한다.
+
+        if (isSlam)
+        {
+            battleManager.BeginSlamPush(
+                expectedArea,
+                pushDirection,
+                pushTarget
+            );
+        }
+
         Debug.Log(
-            $"[BossBattle] Slam Capture 완료 | " +
+            $"[BossBattle] {(isSlam ? "Slam" : "Move")} Capture 완료 | " +
             $"Count: {capturedCount}",
             this
         );
@@ -1123,7 +1785,7 @@ public class BossBattleController : MonoBehaviour
     // 실제 Impact 이벤트에 맞춰
     // 착지 영역을 논리 점유로 확정한다.
 
-    public void NotifyBossLanding(
+    private void CommitBossLanding(
         BossMovementController source)
     {
         if (!isActiveAndEnabled ||
@@ -1190,6 +1852,14 @@ public class BossBattleController : MonoBehaviour
 
     private void LateUpdate()
     {
+        // <변경부분> 슬램 밀어내기 애니메이션 갱신
+        if (battleManager != null)
+        {
+            battleManager.TickSlamPush(
+                tileImpactWave
+            );
+        }
+
         if (!pendingLandingNeedsRefresh)
         {
             return;
@@ -1228,6 +1898,34 @@ public class BossBattleController : MonoBehaviour
 
     public void ClearBoss()
     {
+        // <변경부분> 밀어내기 중 보스 제거 시
+        // 기물 위치와 전투 입력 상태를 복구한다.
+
+        if (battleManager != null)
+        {
+            battleManager.FinishSlamPush(
+                tileImpactWave
+            );
+
+            // <변경부분>
+            // 보스 소환 그룹 추적 정보 초기화
+
+            // <변경부분>
+            // 보스 제거 시 카메라 잠금 참조 해제
+
+            if (battleManager.ZoomBoss == this)
+            {
+                battleManager.ZoomBoss = null;
+            }
+
+
+            battleManager.CancelBossAttackChance(this);
+
+            battleManager.ClearBossSummonGroup();
+
+            ResetAttackChanceState();
+        }
+
         // <변경부분>
         // 보스 제거 전에 점유 정보를 먼저 해제한다.
 
