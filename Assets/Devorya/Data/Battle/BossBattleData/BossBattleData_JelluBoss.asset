@@ -16,5 +16,12 @@ MonoBehaviour:
   bossName: "\uC624\uC5FC\uB41C \uC824\uB8E8\uD0B9"
   description: "\uCCAB \uBC88\uC9F8 \uC824\uB8E8 \uBCF4\uC2A4"
   bossPrefab: {fileID: 6322643502813506182, guid: 34a1668d3c2b20647947eb71837aee6b, type: 3}
-  maxHP: 1
+  maxHP: 10
   occupancySize: {x: 3, y: 3}
+  enableAutomaticReturn: 1
+  returnOnKingCaptured: 1
+  returnOnRemainingPieces: 1
+  remainingPieceCount: 1
+  returnTargetMode: 0
+  returnBoardTile: {x: 2, y: 3}
+  showAutomaticReturnLog: 1

@@ -101,6 +101,34 @@ public class PieceSpineAnimationController : MonoBehaviour
     // <변경부분>
     // 보스 소환 시 Born 애니메이션 재생 가능 여부 확인
 
+    // <변경부분>
+    // 보스 소환 기물의 Born 재생 상태 확인
+
+    public bool IsSummonBornPlaying
+    {
+        get
+        {
+            if (!isActiveAndEnabled ||
+                skeletonAnimation == null ||
+                !skeletonAnimation.isActiveAndEnabled ||
+                skeletonAnimation.AnimationState == null)
+            {
+                return false;
+            }
+
+            var track =
+                skeletonAnimation.AnimationState.GetTrack(0);
+
+            return
+                track != null &&
+                track.Animation != null &&
+                track.Animation.Name == bornAnimation &&
+                !track.Loop &&
+                track.TrackTime < track.Animation.Duration;
+        }
+    }
+
+
     public bool TryPlaySummonBorn()
     {
         if (!isActiveAndEnabled ||

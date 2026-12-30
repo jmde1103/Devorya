@@ -11,8 +11,30 @@ public sealed class PixelHitEffect : MonoBehaviour
     [SerializeField, InspectorName("연속 타격 간격"), Min(0)] float spacing = .12f;
     [SerializeField, InspectorName("최대 연속 타격 시간"), Min(0)] float sequenceLimit = .42f;
     [SerializeField, InspectorName("발사 시간"), Min(.15f)] float launchSeconds = .42f;
-    [SerializeField, InspectorName("히트스톱 시간 (초)"), Range(0f,.12f)]
+    [SerializeField, InspectorName("히트스톱 시간 (초)"), Range(0f, .12f)]
     float hitStopSeconds = .05f;
+
+
+    [Header("Boss Attack Global Slow Motion")]
+
+    [SerializeField]
+    bool enableBossGlobalSlow = true;
+
+    [SerializeField, Range(.05f, 1f)]
+    float bossSlowScale = .16f;
+
+    [SerializeField, Min(0f)]
+    float bossSlowDuration = .32f;
+
+    [SerializeField, Min(0f)]
+    float bossSlowRecovery = .16f;
+
+
+    bool bossImpact;
+
+    float bossSlowElapsed;
+
+    float bossEffectAge;
 
     // One local clock per attack. All copies see the same impact frame regardless of Update order.
     internal sealed class ContactClock
@@ -115,26 +137,204 @@ public sealed class PixelHitEffect : MonoBehaviour
         return null;
     }
 
-    internal bool HoldingImpact => InHitStop || (ownsClock && age < stopAt);
+    internal bool HoldingImpact =>
+        InHitStop ||
+        (ownsClock && age < stopAt);
 
-    public static PixelHitEffect Strike(Piece target, Vector3 point, bool slow)
+
+    // =====================================================
+    // Boss Slam Global Slow Motion
+    // =====================================================
+
+    private bool slamSlowOnly;
+
+
+    internal bool IsBossSlowPlaying =>
+        ownsClock && bossImpact;
+
+
+    internal static PixelHitEffect PlayBossSlamSlow()
+    {
+        // 보스 공격에서 사용하는 동일한 프리팹 설정 재사용
+
+        PixelHitEffect asset = Load(false);
+
+        if (asset == null ||
+            !asset.enableBossGlobalSlow ||
+            !Mathf.Approximately(Time.timeScale, 1f))
+        {
+            return null;
+        }
+
+        PixelHitEffect fx = Instantiate(asset);
+
+
+        // 별도의 타격 이미지를 출력하지 않는다.
+
+        fx.view = fx.GetComponent<SpriteRenderer>();
+
+        if (fx.view != null)
+        {
+            fx.view.enabled = false;
+        }
+
+        fx.slamSlowOnly = true;
+        fx.bossImpact = true;
+        fx.started = true;
+
+        fx.BeginBossSlowMotion();
+
+        if (!fx.ownsClock)
+        {
+            Destroy(fx.gameObject);
+            return null;
+        }
+
+        return fx;
+    }
+
+    public static PixelHitEffect Strike(
+        Piece target,
+        Vector3 point,
+        bool slow,
+        bool isBossAttack = false)
     {
         try
         {
             var asset = Load(false);
-            if (!asset || !target) return null;
-            var fx = Instantiate(asset, point, Quaternion.identity, target.transform.parent);
-            fx.transform.localScale = asset.transform.localScale;
-            fx.gameObject.layer = target.gameObject.layer;
-            var visual = target.GetComponent<PieceVisualController>();
+
+            if (!asset || !target)
+                return null;
+
+            var fx = Instantiate(
+                asset,
+                point,
+                Quaternion.identity,
+                target.transform.parent
+            );
+
+            fx.transform.localScale =
+                asset.transform.localScale;
+
+            fx.gameObject.layer =
+                target.gameObject.layer;
+
+            var visual =
+                target.GetComponent<PieceVisualController>();
+
             Spine.Unity.SkeletonAnimation actor = null;
-            if (visual) visual.GetFadeBody(out actor);
-            bool standard = slow && Mathf.Approximately(Time.timeScale, 1f);
-            fx.Begin(Variants.Next(5), 0, standard, 0, null,
-                standard ? fx.NewClock(actor, 1, 0f) : null);
+
+            if (visual)
+                visual.GetFadeBody(out actor);
+
+            bool standard =
+                slow &&
+                Mathf.Approximately(Time.timeScale, 1f);
+
+            fx.bossImpact =
+                isBossAttack &&
+                standard &&
+                fx.enableBossGlobalSlow;
+
+            fx.Begin(
+                Variants.Next(5),
+                0,
+                standard && !fx.bossImpact,
+                0,
+                null,
+                standard
+                    ? fx.NewClock(actor, 1, 0f)
+                    : null
+            );
+
+            if (fx.bossImpact)
+            {
+                fx.BeginBossSlowMotion();
+            }
+
             return fx;
         }
-        catch (System.Exception ex) { Debug.LogException(ex); return null; }
+        catch (System.Exception ex)
+        {
+            Debug.LogException(ex);
+
+            return null;
+        }
+    }
+
+
+    // =============================================
+    // Boss Global Slow Motion
+    // =============================================
+
+    void BeginBossSlowMotion()
+    {
+        if (!Mathf.Approximately(Time.timeScale, 1f))
+            return;
+
+        if (bossSlowDuration + bossSlowRecovery <= 0f)
+            return;
+
+        attempted = true;
+        ownsClock = true;
+
+        bossSlowElapsed = 0f;
+        bossEffectAge = 0f;
+
+        baseFixed = Time.fixedDeltaTime;
+
+        ApplyBossTimeScale(bossSlowScale);
+    }
+
+
+    void ApplyBossTimeScale(float scale)
+    {
+        writtenScale =
+            Mathf.Clamp(scale, .05f, 1f);
+
+        writtenFixed =
+            baseFixed * writtenScale;
+
+        Time.timeScale = writtenScale;
+
+        Time.fixedDeltaTime = writtenFixed;
+    }
+
+
+    void UpdateBossSlowMotion()
+    {
+        if (!ownsClock)
+            return;
+
+        bossSlowElapsed +=
+            Time.unscaledDeltaTime;
+
+        if (bossSlowElapsed < bossSlowDuration)
+            return;
+
+        if (bossSlowRecovery <= 0f ||
+            bossSlowElapsed >=
+                bossSlowDuration + bossSlowRecovery)
+        {
+            ReleaseClock();
+
+            return;
+        }
+
+        float t =
+            Mathf.Clamp01(
+                (bossSlowElapsed - bossSlowDuration) /
+                bossSlowRecovery
+            );
+
+        float scale =
+            Mathf.SmoothStep(
+                bossSlowScale,
+                1f,
+                t
+            );
+
+        ApplyBossTimeScale(scale);
     }
 
     internal void Begin(int variant, float delay, bool slow, float extra,
@@ -159,20 +359,75 @@ public sealed class PixelHitEffect : MonoBehaviour
 
     void Update()
     {
-        if (!started) return;
-        if (ownsClock && !Mathf.Approximately(Time.timeScale, writtenScale)) ReleaseClock();
-        if (Time.timeScale <= 0f) return;
-        if (contact != null)
+        if (!started)
+            return;
+
+        // 외부 시간 제어가 시작되었다면
+        // 기존 시간 소유권을 반환한다.
+
+        if (ownsClock &&
+            !Mathf.Approximately(
+                Time.timeScale,
+                writtenScale))
         {
-            contact.Advance();
-            age = contact.Elapsed - offset;
+            ReleaseClock();
         }
-        else age += Time.unscaledDeltaTime;
+
+        if (Time.timeScale <= 0f)
+            return;
+
+
+        if (bossImpact)
+        {
+            contact?.Advance();
+
+            // 히트스톱 동안 타격 프레임 유지
+            // 이후 게임 시간 기준으로 이펙트 진행
+
+            if (!InHitStop)
+            {
+                bossEffectAge += Time.deltaTime;
+            }
+
+            age = bossEffectAge;
+
+            UpdateBossSlowMotion();
+        }
+        else
+        {
+            // 기존 일반 공격 및 슬램 처리 유지
+
+            if (contact != null)
+            {
+                contact.Advance();
+
+                age = contact.Elapsed - offset;
+            }
+            else
+            {
+                age += Time.unscaledDeltaTime;
+            }
+        }
+
         Tick();
     }
 
     void Tick()
     {
+        // 슬램에서는 보스 공격의 전체 슬로우만 사용한다.
+        // 기존 슬램의 개별 타격 이펙트는 별도로 유지한다.
+
+        if (slamSlowOnly)
+        {
+            if (!ownsClock)
+            {
+                Destroy(gameObject);
+            }
+
+            return;
+        }
+
+
         if (!view || !sheet) { Destroy(gameObject); return; }
         // Landing feedback has priority. Never overwrite another time owner.
         if (!InHitStop && !attempted && age >= 0 && age < stopAt && slowScale < 1f &&
@@ -185,7 +440,10 @@ public sealed class PixelHitEffect : MonoBehaviour
             Time.timeScale = writtenScale;
             Time.fixedDeltaTime = writtenFixed;
         }
-        if (age >= stopAt) ReleaseClock();
+        if (!bossImpact && age >= stopAt)
+        {
+            ReleaseClock();
+        }
 
         int index = 4 + Mathf.FloorToInt(age * Mathf.Max(1, fps));
         view.enabled = index >= 0 && index < 16;
@@ -201,7 +459,13 @@ public sealed class PixelHitEffect : MonoBehaviour
         }
 
         bool flying = flight != null && flight.Animate(age, Mathf.Max(.15f, launchSeconds));
-        if (index >= 16 && !flying && age >= stopAt) Destroy(gameObject);
+        if (index >= 16 &&
+            !flying &&
+            age >= stopAt &&
+            !ownsClock)
+        {
+            Destroy(gameObject);
+        }
     }
 
     void LateUpdate()

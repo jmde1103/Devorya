@@ -200,7 +200,40 @@ public sealed class BossJumpDust : MonoBehaviour
 
     public void PlayLanding(Vector3 worldPosition, float scale)
     {
-        if (emitLanding && scale > 0f) Play(landing, worldPosition, landingSize * scale);
+        if (emitLanding && scale > 0f)
+        {
+            Play(
+                landing,
+                worldPosition,
+                landingSize * scale
+            );
+        }
+    }
+
+
+    // =====================================================
+    // Boss Slam Landing Dust
+    // Pixel Camera WorldRoot 확대 좌표 보정
+    // =====================================================
+
+    public void PlaySlamLanding(
+        Vector3 worldPosition,
+        float scale,
+        Transform worldRoot)
+    {
+        if (!emitLanding ||
+            scale <= 0f)
+        {
+            return;
+        }
+
+
+        Play(
+            landing,
+            worldPosition,
+            landingSize * scale,
+            worldRoot
+        );
     }
 
     [ContextMenu("Preview Takeoff (Play Mode)")]
@@ -208,12 +241,111 @@ public sealed class BossJumpDust : MonoBehaviour
     [ContextMenu("Preview Landing (Play Mode)")]
     void TestLanding() { if (Application.isPlaying) PlayLanding(Ground.position); }
 
-    void Play(Burst b, Vector3 pos, float size)
+    void Play(
+        Burst b,
+        Vector3 pos,
+        float size,
+        Transform worldRoot = null)
     {
-        if (!isActiveAndEnabled || b == null || b.anchor == null) return;
-        b.anchor.position = pos + (Vector3)groundOffset;
-        var scale = transform.lossyScale;
-        b.anchor.localScale = new Vector3(Mathf.Abs(scale.x)*size, Mathf.Abs(scale.y)*size, 1f);
+        if (!isActiveAndEnabled ||
+            b == null ||
+            b.anchor == null)
+        {
+            return;
+        }
+
+
+        // 기존 먼지의 실제 표시 배율 계산
+
+        Vector3 sourceScale =
+            transform.lossyScale;
+
+
+        Vector3 originalWorldScale =
+            new Vector3(
+                Mathf.Abs(sourceScale.x) * size,
+                Mathf.Abs(sourceScale.y) * size,
+                1f
+            );
+
+
+        // 기존 Inspector Ground Offset 유지
+
+        Vector3 targetWorldPosition =
+            pos + (Vector3)groundOffset;
+
+
+        // =============================================
+        // Slam Dust WorldRoot Zoom Compensation
+        // =============================================
+
+        if (worldRoot != null)
+        {
+            // 보스 자체에 종속시키지 않고
+            // 배틀 타일과 동일한 WorldRoot에 연결한다.
+
+            b.anchor.SetParent(
+                worldRoot,
+                false
+            );
+
+
+            // 실제 착지 월드 좌표를
+            // WorldRoot의 로컬 좌표로 변환한다.
+
+            b.anchor.localPosition =
+                worldRoot.InverseTransformPoint(
+                    targetWorldPosition
+                );
+
+
+            // 기존 lossyScale에 포함된 확대 배율이
+            // 부모 Transform을 통해 중복 적용되지 않도록 보정한다.
+
+            Vector3 parentScale =
+                worldRoot.lossyScale;
+
+
+            b.anchor.localScale =
+                new Vector3(
+                    originalWorldScale.x /
+                    Mathf.Max(
+                        0.0001f,
+                        Mathf.Abs(parentScale.x)
+                    ),
+
+                    originalWorldScale.y /
+                    Mathf.Max(
+                        0.0001f,
+                        Mathf.Abs(parentScale.y)
+                    ),
+
+                    1f
+                );
+
+
+            b.anchor.localRotation =
+                Quaternion.identity;
+        }
+        else
+        {
+            // 일반 Move 및 EventScene 기존 재생 방식.
+            // 이전 슬램에서 사용한 부모 연결도 정리한다.
+
+            b.anchor.SetParent(
+                null,
+                false
+            );
+
+            b.anchor.position =
+                targetWorldPosition;
+
+            b.anchor.rotation =
+                Quaternion.identity;
+
+            b.anchor.localScale =
+                originalWorldScale;
+        }
         int order = sortingSource != null ? sortingSource.sortingOrder : 0;
         int id = sortingSource != null ? sortingSource.sortingLayerID : SortingLayer.NameToID("Piece");
         for (int l = 0; l < 2; ++l)

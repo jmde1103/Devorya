@@ -849,6 +849,63 @@ public partial class Piece : MonoBehaviour
         ReduceStatusEffectTurns();
     }
 
+
+    // =====================================================
+    // Boss Attack Recovery
+    // =====================================================
+
+    // 보스 공격 후 다음 플레이어 턴 행동불가.
+    //
+    // 플레이어 턴 시작 시 지속시간이 감소하므로
+    // 실제 1턴 행동불가를 위해 2로 등록한다.
+    //
+    // 보스전 행동 제한 규칙이므로
+    // 일반 상태이상 저항 판정은 적용하지 않는다.
+
+    public void ApplyBossAttackRecovery()
+    {
+        const int recoveryDuration = 2;
+
+        for (int i = 0; i < statusEffects.Count; i++)
+        {
+            OwnedStatusEffectData effect =
+                statusEffects[i];
+
+            if (effect == null ||
+                effect.effectType !=
+                    StatusEffectType.ActionDisabled)
+            {
+                continue;
+            }
+
+            // 기존에 더 긴 행동불가가 있으면 유지
+
+            effect.remainingTurn =
+                Mathf.Max(
+                    effect.remainingTurn,
+                    recoveryDuration
+                );
+
+            effect.stackCount =
+                Mathf.Max(1, effect.stackCount);
+
+            RefreshFieldStatusEffectUI();
+
+            return;
+        }
+
+
+        statusEffects.Add(
+            new OwnedStatusEffectData(
+                StatusEffectType.ActionDisabled,
+                recoveryDuration,
+                1
+            )
+        );
+
+        RefreshFieldStatusEffectUI();
+    }
+
     public void ReduceActionRestrictionTurnAndRemoveExpired()
     {
         // Compatibility entry point: effects no longer tick at turn end.

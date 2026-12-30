@@ -630,11 +630,17 @@ public class BossSlamController : MonoBehaviour
         // Slam Start 재생 중에는 출발 좌표 유지.
         // Slam Start 종료 후에는 그림자 이동.
         // Slam End 시작 시에는 목표 좌표 확정.
+        //
+        // 실제 Impact 이후에는 WorldRoot 확대를 추종한다.
+        // 확대 이전의 월드 좌표를 다시 강제하지 않는다.
 
-        root.position =
-            t >= 1f
-                ? to
-                : Vector3.Lerp(from, to, t);
+        if (!landingPlayed)
+        {
+            root.position =
+                t >= 1f || time >= impact
+                    ? to
+                    : Vector3.Lerp(from, to, t);
+        }
 
 
         // <변경부분> 첫 갱신에서 이미 낙하 중이어도 출발점은 고정한다.
@@ -668,7 +674,12 @@ public class BossSlamController : MonoBehaviour
 
             if (move.JumpDust != null)
             {
-                move.JumpDust.PlayTakeoff(from, takeoffDustScale);
+                // 도약 먼지는 기존 출발 위치에서 재생한다.
+
+                move.JumpDust.PlayTakeoff(
+                    from,
+                    takeoffDustScale
+                );
             }
 
 
@@ -728,6 +739,8 @@ public class BossSlamController : MonoBehaviour
         // 좌표 확정 후 Impact 처리.
         // 마지막 프레임도 먼저 검사한다.
 
+        bool cameraStarted = false;
+
         if (!landingPlayed && time >= impact)
         {
             landingPlayed = true;
@@ -743,7 +756,33 @@ public class BossSlamController : MonoBehaviour
 
             if (move.BattleController != null)
             {
-                move.BattleController.NotifyBossSlamLanding(
+                BossBattleController boss =
+                    move.BattleController;
+
+                BattleManager battle =
+                    boss.SummonBattleManager;
+
+
+                // <변경부분>
+                // 실제 Slam Impact 순간에
+                // 전체 슬로우 및 카메라 확대 실행.
+                //
+                // Capture 개별 히트 슬로우보다 먼저 실행한다.
+
+                if (battle != null)
+                {
+                    cameraStarted =
+                        battle.PlayBossSlamImpactCinematic(
+                            boss,
+                            to,
+                            landingSettings
+                        );
+                }
+
+
+                // 기존 착지 점유, Capture, Push 유지
+
+                boss.NotifyBossSlamLanding(
                     move
                 );
             }
@@ -751,7 +790,30 @@ public class BossSlamController : MonoBehaviour
 
             if (move.JumpDust != null)
             {
-                move.JumpDust.PlayLanding(to, landingDustScale);
+                // <변경부분>
+                // 실제 Impact 시점에 WorldRoot를 참조한다.
+
+                Transform dustWorldRoot = null;
+
+
+                if (move.BattleController != null &&
+                    move.BattleController.SummonBattleManager != null)
+                {
+                    dustWorldRoot =
+                        move.BattleController
+                            .SummonBattleManager
+                            .BossEffectWorldRoot;
+                }
+
+
+                // 실제 착지 지점에서 먼지 재생.
+                // 이후 WorldRoot 확대 및 축소를 함께 추종한다.
+
+                move.JumpDust.PlaySlamLanding(
+                    to,
+                    landingDustScale,
+                    dustWorldRoot
+                );
             }
 
             // <변경부분>
@@ -830,11 +892,40 @@ public class BossSlamController : MonoBehaviour
             // <변경부분>
             // Slam 전용 착지 연출 설정을 전달한다.
 
+            // <변경부분>
+            // 보스 전투에서는 Impact 전용 전체 슬로우 사용.
+            // 기존 Landing Screen Shake는 그대로 유지한다.
+
+            // Settings는 struct이므로
+            // 원본 Inspector 설정을 유지한 채 복사하여 사용한다.
+
+            var settings = landingSettings;
+
+
+            if (move.BattleController != null &&
+                move.BattleController.SummonBattleManager != null)
+            {
+                settings.useLandingSlowMotion = false;
+            }
+
+
+            // 슬램 확대가 시작된 경우에는
+            // 확대 기준점에서 화면 흔들림을 처리한다.
+            //
+            // 기존 EventSequence의 Camera Transform 흔들림은
+            // 동일한 Impact에서 중복 실행하지 않는다.
+
+            if (cameraStarted)
+            {
+                settings.useLandingScreenShake = false;
+            }
+
+
             feedback.UpdateLandingFeedback(
                 version,
                 time,
                 impact,
-                landingSettings
+                settings
             );
         }
 

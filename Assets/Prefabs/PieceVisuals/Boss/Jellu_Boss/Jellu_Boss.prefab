@@ -1,0 +1,684 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6322643502813506182
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2137029466156281643}
+  - component: {fileID: 4576482804017551088}
+  - component: {fileID: 3591185703712007608}
+  - component: {fileID: 5218479464348290375}
+  - component: {fileID: 1607907223610294926}
+  - component: {fileID: 6446138308607715967}
+  - component: {fileID: 7828429272219963930}
+  - component: {fileID: 5526960282276799660}
+  - component: {fileID: 3851548537496667723}
+  - component: {fileID: 6473171397490492488}
+  - component: {fileID: -752564433308184098}
+  - component: {fileID: 894977148542688594}
+  m_Layer: 0
+  m_Name: Jellu_Boss
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2137029466156281643
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -4.22, y: -1.18, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &4576482804017551088
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Mesh: {fileID: 0}
+--- !u!23 &3591185703712007608
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 605c1c9f91b5a084e8c3d351de372305, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 202051089
+  m_SortingLayer: 2
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &5218479464348290375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e075b9a3e08e2f74fbd651c858ab16ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: spine-unity::Spine.Unity.SkeletonRenderer
+  skeletonDataAsset: {fileID: 11400000, guid: 2909584f38c8d7140806e3d2b8f246cf, type: 2}
+  initialSkinName: 
+  initialFlipX: 0
+  initialFlipY: 0
+  meshSettings:
+    useClipping: 1
+    zSpacing: 0
+    tintBlack: 0
+    canvasGroupCompatible: 0
+    pmaVertexColors: 1
+    addNormals: 1
+    calculateTangents: 1
+    immutableTriangles: 0
+  updateWhenInvisible: 3
+  clearStateOnDisable: 0
+  separatorSlotNames: []
+  enableSeparatorSlots: 0
+  disableRenderingOnOverride: 1
+  physicsPositionInheritanceFactor: {x: 1, y: 1}
+  physicsRotationInheritanceFactor: 1
+  physicsPositionInheritanceLimit: {x: Infinity, y: Infinity}
+  physicsRotationInheritanceLimit: 3.4028235e+38
+  physicsMovementRelativeTo: {fileID: 0}
+  threadedMeshGeneration: 2
+  singleSubmesh: 0
+  fixDrawOrder: 0
+  maskInteraction: 0
+  fixPrefabOverrideViaMeshFilter: 2
+  wasDeprecatedTransferred: 1
+  zSpacingDeprecated: 0
+  useClippingDeprecated: 1
+  immutableTrianglesDeprecated: 0
+  pmaVertexColorsDeprecated: 1
+  tintBlackDeprecated: 0
+  addNormalsDeprecated: 0
+  calculateTangentsDeprecated: 0
+--- !u!114 &1607907223610294926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d247ba06193faa74d9335f5481b2b56c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: spine-unity::Spine.Unity.SkeletonAnimation
+  updateTiming: 1
+  threadedAnimation: 2
+  animationName: 
+  loop: 1
+  timeScale: 1
+  unscaledTime: 0
+  wasDeprecatedTransferred: 1
+  skeletonDataAssetDeprecated: {fileID: 0}
+  initialSkinNameDeprecated: 
+  editorSkipSkinSyncDeprecated: 0
+  initialFlipXDeprecated: 0
+  initialFlipYDeprecated: 0
+  updateModeDeprecated: 3
+  updateWhenInvisibleDeprecated: 3
+  separatorSlotNamesDeprecated: []
+  zSpacingDeprecated: 0
+  useClippingDeprecated: 1
+  immutableTrianglesDeprecated: 0
+  pmaVertexColorsDeprecated: 1
+  clearStateOnDisableDeprecated: 0
+  tintBlackDeprecated: 0
+  singleSubmeshDeprecated: 0
+  addNormalsDeprecated: 0
+  calculateTangentsDeprecated: 0
+  maskInteractionDeprecated: 0
+--- !u!114 &6446138308607715967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fb352078b8a15e48b4bab7e795d54da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossSpineAnimationController
+  skeletonAnimation: {fileID: 0}
+  playIdleOnEnable: 1
+  idleAnimation: Idle
+  hitAnimation: Hit
+  enableBossHitSlowMotion: 0
+  bossHitSlowScale: 0.1
+  bossHitSlowDuration: 1
+  bossHitRecoveryDuration: 0.5
+  moveStartAnimation: Move Start
+  moveEndAnimation: Move End
+  slamStartAnimation: Slam_Start
+  slamEndAnimation: Slam_End
+  attackChanceStartAnimation: Attack Chance_Start
+  attackChanceIdleAnimation: Attack Chance_Idle
+  attackChanceEndAnimation: Attack Chance_End
+  action1Animation: Action1
+  action2Animation: Action2
+  action3Animation: Action3
+  action4Animation: Action4
+  testAnimation: 0
+--- !u!114 &7828429272219963930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21e861d62fd6c2949b82f8afaf0bf774, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossLandingFeedbackController
+  useLandingSlowMotion: 1
+  slowMotionLeadTime: 0.05
+  slowMotionTimeScale: 0.65
+  slowMotionDuration: 0.18
+  useLandingScreenShake: 1
+  shakeStrength: 0.08
+  shakeDuration: 0.15
+--- !u!114 &5526960282276799660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a470c3bc5baeee94b9ec53a26d15dd95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossMovementController
+  movementRoot: {fileID: 2137029466156281643}
+  animationController: {fileID: 6446138308607715967}
+  landingFeedbackController: {fileID: 7828429272219963930}
+  spineJumpPlaybackSpeed: 1
+  ascentSpeedMultiplier: 1.2
+  descentSpeedMultiplier: 0.8
+  jumpMixDuration: 0.05
+  apexHoldDuration: 0
+  apexPositionRatio: 0.7
+  takeoffEventName: Takeoff
+  apexEventName: Apex
+  landingEventName: Impact
+  fallbackTakeoffNormalizedTime: 0.5
+  fallbackLandingNormalizedTime: 0.5
+  landingSettings:
+    useLandingSlowMotion: 1
+    slowMotionLeadTime: 0.05
+    slowMotionTimeScale: 0.65
+    slowMotionDuration: 0.18
+    useLandingScreenShake: 1
+    shakeStrength: 0.08
+    shakeDuration: 0.15
+  jumpDustPrefab: {fileID: 4463730834253993421, guid: 796338aaaf3dc9499683364719908766, type: 3}
+  takeoffDustScale: 1
+  landingDustScale: 1
+  tileImpactWave: {fileID: 0}
+  testWaveOccupancySize: {x: 3, y: 3}
+  moveTakeoffWave:
+    enableWave: 1
+    waveHeight: 0.15
+    waveInterval: 0.04
+    bounceDuration: 0.3
+    maximumWaveRange: 1
+    distanceFalloff: 0.8
+    minimumStrength: 0.3
+    affectOccupiedTiles: 1
+    affectPieces: 1
+    affectBackgroundTiles: 1
+    useUnscaledTime: 0
+    bounceCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.12
+        value: -0.25
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.32
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.65
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.8
+        value: -0.08
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  moveImpactWave:
+    enableWave: 1
+    waveHeight: 0.25
+    waveInterval: 0.045
+    bounceDuration: 0.4
+    maximumWaveRange: 2
+    distanceFalloff: 0.85
+    minimumStrength: 0.35
+    affectOccupiedTiles: 0
+    affectPieces: 1
+    affectBackgroundTiles: 1
+    useUnscaledTime: 0
+    bounceCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.15
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.47
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.6
+        value: -0.12
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.76
+        value: 0.2
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.9
+        value: -0.04
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  testTarget: {fileID: 0}
+--- !u!114 &3851548537496667723
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a52b89a591d8fe24ba6d952ce79fc605, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossSlamController
+  slamLandingFeedbackController: {fileID: 0}
+  slamStartPlaybackSpeed: 1
+  slamEndPlaybackSpeed: 1
+  shadowTravelDuration: 0.35
+  slamMixDuration: 0
+  landingEventName: Impact
+  fallbackLandingNormalizedTime: 0.4
+  landingSettings:
+    useLandingSlowMotion: 1
+    slowMotionLeadTime: 0.08
+    slowMotionTimeScale: 0.4
+    slowMotionDuration: 0.3
+    useLandingScreenShake: 1
+    shakeStrength: 0.18
+    shakeDuration: 0.22
+  takeoffEventName: Takeoff
+  fallbackTakeoffNormalizedTime: 0.7333333
+  takeoffDustScale: 1.15
+  landingDustScale: 1.35
+  tileImpactWave: {fileID: 0}
+  slamTakeoffWave:
+    enableWave: 1
+    waveHeight: 0.2
+    waveInterval: 0.05
+    bounceDuration: 0.35
+    maximumWaveRange: 1
+    distanceFalloff: 0.8
+    minimumStrength: 0.3
+    affectOccupiedTiles: 1
+    affectPieces: 1
+    affectBackgroundTiles: 1
+    useUnscaledTime: 0
+    bounceCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.12
+        value: -0.25
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.32
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.65
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.8
+        value: -0.08
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  slamImpactWave:
+    enableWave: 1
+    waveHeight: 0.55
+    waveInterval: 0.065
+    bounceDuration: 0.55
+    maximumWaveRange: 6
+    distanceFalloff: 0.85
+    minimumStrength: 0.35
+    affectOccupiedTiles: 0
+    affectPieces: 1
+    affectBackgroundTiles: 1
+    useUnscaledTime: 0
+    bounceCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.12
+        value: -0.25
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.32
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.65
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.8
+        value: -0.08
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  testBoardTile: {x: 2, y: 5}
+  testOccupancySize: {x: 3, y: 3}
+  testTarget: {fileID: 0}
+--- !u!114 &6473171397490492488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cb00d8590325b944bba7edcc149a1d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JelluKingPatternController
+  orbSummon: {fileID: -752564433308184098}
+  enableOrbSummon: 1
+--- !u!114 &-752564433308184098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50eb89bcb9165f34eb272d10d4d5c970, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JelluKingOrbSummon
+  orbPrefab: {fileID: 7802612701186939559, guid: a48f31d84e1776c48b3a09fb7fcfe047, type: 3}
+  bornAnimation: Born
+  idleAnimation: Idle
+  splashAnimation: Splash
+  spawnPoint: {fileID: 0}
+  spawnBoneName: 
+  spawnOffset: {x: 0, y: 0.65}
+  landingOffset: {x: 0, y: 0}
+  baseFlightDuration: 0.58
+  landingInterval: 0.12
+  minArcHeight: 1.2
+  maxArcHeight: 2.2
+  orbScale: 1
+  startScale: 0.8
+  apexScale: 1.25
+  landingScale: 1
+  pieceSpawnNormalizedTime: 0.25
+  splashOffset: {x: -0.1, y: 0.3}
+  usePieceColor: 1
+  orbColorStrength: 0.55
+  orbBrightness: 2
+  pawnColor: {r: 0.4117647, g: 0.6862745, b: 1, a: 1}
+  kingColor: {r: 1, g: 0.627451, b: 0.29411766, a: 1}
+  bishopColor: {r: 0.74509805, g: 0.5294118, b: 0.3529412, a: 1}
+  knightColor: {r: 0.4117647, g: 0.88235295, b: 0.5686275, a: 1}
+  rookColor: {r: 0.88235295, g: 0.88235295, b: 0.88235295, a: 1}
+  defaultColor: {r: 1, g: 1, b: 1, a: 1}
+  flightSortingOrder: 200
+  splashSortingOffset: -1
+--- !u!114 &894977148542688594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6322643502813506182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 778a25abc79828644aa989536e868ac8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpineHitFlash
+  enableHitFlash: 1
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashStrength: 0.85
+  holdDuration: 0.08
+  fadeDuration: 0.12
+  useUnscaledTime: 1
+  targetRenderer: {fileID: 0}
+  flashShader: {fileID: 4800000, guid: 349bd96d1aa15184f8abbc8cda21adea, type: 3}

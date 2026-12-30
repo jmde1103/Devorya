@@ -1,0 +1,181 @@
+{
+"skeleton": {
+	"hash": "aG+RUGrn4d4",
+	"spine": "4.3.26",
+	"x": -35.11598,
+	"y": -52.49603,
+	"width": 70,
+	"height": 87.094,
+	"images": null,
+	"audio": "./audio"
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "bone", "parent": "root", "y": 0.2589912 }
+],
+"slots": [
+	{ "name": "Jellu_Orb_AirIdle_00", "bone": "bone", "attachment": "Jellu_Orb_AirIdle_07" },
+	{ "name": "Jellu_DropSplash_00", "bone": "bone", "attachment": "Jellu_DropSplash_00" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"Jellu_DropSplash_00": {
+				"Jellu_DropSplash_00": { "x": -0.11597061, "y": -17.75502, "width": 70, "height": 70 },
+				"Jellu_DropSplash_01": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_DropSplash_02": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_DropSplash_03": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_DropSplash_04": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_DropSplash_05": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_DropSplash_06": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_DropSplash_07": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_DropSplash_08": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 }
+			},
+			"Jellu_Orb_AirIdle_00": {
+				"Jellu_Orb_AirIdle_00": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_01": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_02": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_03": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_04": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_05": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_06": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_07": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_08": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_09": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_10": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_11": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_12": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_13": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_14": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_15": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_16": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_17": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_18": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 },
+				"Jellu_Orb_AirIdle_19": { "x": -0.11597061, "y": -0.661026, "width": 70, "height": 70 }
+			}
+		}
+	}
+],
+"animations": {
+	"Born": {
+		"slots": {
+			"Jellu_DropSplash_00": {
+				"rgba": [
+					{ "color": "ffffff00" }
+				]
+			},
+			"Jellu_Orb_AirIdle_00": {
+				"rgba": [
+					{ "color": "ffffff00" },
+					{ "time": 0.3333333, "color": "ffffffff" }
+				],
+				"attachment": [
+					{ "name": "Jellu_Orb_AirIdle_00" },
+					{ "time": 0.03333333, "name": "Jellu_Orb_AirIdle_01" },
+					{ "time": 0.06666667, "name": "Jellu_Orb_AirIdle_02" },
+					{ "time": 0.1, "name": "Jellu_Orb_AirIdle_03" },
+					{ "time": 0.13333334, "name": "Jellu_Orb_AirIdle_04" },
+					{ "time": 0.16666667, "name": "Jellu_Orb_AirIdle_05" },
+					{ "time": 0.2, "name": "Jellu_Orb_AirIdle_06" },
+					{ "time": 0.23333333, "name": "Jellu_Orb_AirIdle_07" },
+					{ "time": 0.2666667, "name": "Jellu_Orb_AirIdle_08" },
+					{ "time": 0.3, "name": "Jellu_Orb_AirIdle_09" },
+					{ "time": 0.3333333, "name": "Jellu_Orb_AirIdle_10" },
+					{ "time": 0.3666667, "name": "Jellu_Orb_AirIdle_11" },
+					{ "time": 0.4, "name": "Jellu_Orb_AirIdle_12" },
+					{ "time": 0.4333333, "name": "Jellu_Orb_AirIdle_12" },
+					{ "time": 0.4666667, "name": "Jellu_Orb_AirIdle_13" },
+					{ "time": 0.5, "name": "Jellu_Orb_AirIdle_14" },
+					{ "time": 0.5333333, "name": "Jellu_Orb_AirIdle_15" },
+					{ "time": 0.5666666, "name": "Jellu_Orb_AirIdle_16" },
+					{ "time": 0.6, "name": "Jellu_Orb_AirIdle_17" },
+					{ "time": 0.6333333, "name": "Jellu_Orb_AirIdle_18" },
+					{ "time": 0.6666667, "name": "Jellu_Orb_AirIdle_19" }
+				]
+			}
+		},
+		"bones": {
+			"bone": {
+				"scale": [
+					{
+						"curve": [ 0.11111112, 1, 0.22222222, 1, 0.11111112, 1, 0.22222222, 1.5 ]
+					},
+					{
+						"time": 0.3333333,
+						"y": 1.5,
+						"curve": [ 0.3888889, 1, 0.44444445, 1, 0.3888889, 1.5, 0.44444445, 0.8 ]
+					},
+					{
+						"time": 0.5,
+						"y": 0.8,
+						"curve": [ 0.5335185, 1, 0.567037, 1, 0.5335185, 0.8, 0.567037, 1.0422436 ]
+					},
+					{
+						"time": 0.6,
+						"y": 1.1,
+						"curve": [ 0.6225926, 1, 0.6446296, 1, 0.6225926, 1.1379725, 0.6446296, 1 ]
+					},
+					{ "time": 0.6666667 }
+				]
+			}
+		}
+	},
+	"Idle": {
+		"slots": {
+			"Jellu_DropSplash_00": {
+				"rgba": [
+					{ "color": "ffffff00" }
+				]
+			},
+			"Jellu_Orb_AirIdle_00": {
+				"attachment": [
+					{ "name": "Jellu_Orb_AirIdle_00" },
+					{ "time": 0.03333333, "name": "Jellu_Orb_AirIdle_01" },
+					{ "time": 0.06666667, "name": "Jellu_Orb_AirIdle_02" },
+					{ "time": 0.1, "name": "Jellu_Orb_AirIdle_03" },
+					{ "time": 0.13333334, "name": "Jellu_Orb_AirIdle_04" },
+					{ "time": 0.16666667, "name": "Jellu_Orb_AirIdle_05" },
+					{ "time": 0.2, "name": "Jellu_Orb_AirIdle_06" },
+					{ "time": 0.23333333, "name": "Jellu_Orb_AirIdle_07" },
+					{ "time": 0.2666667, "name": "Jellu_Orb_AirIdle_08" },
+					{ "time": 0.3, "name": "Jellu_Orb_AirIdle_09" },
+					{ "time": 0.3333333, "name": "Jellu_Orb_AirIdle_10" },
+					{ "time": 0.3666667, "name": "Jellu_Orb_AirIdle_11" },
+					{ "time": 0.4, "name": "Jellu_Orb_AirIdle_12" },
+					{ "time": 0.4333333, "name": "Jellu_Orb_AirIdle_12" },
+					{ "time": 0.4666667, "name": "Jellu_Orb_AirIdle_13" },
+					{ "time": 0.5, "name": "Jellu_Orb_AirIdle_14" },
+					{ "time": 0.5333333, "name": "Jellu_Orb_AirIdle_15" },
+					{ "time": 0.5666666, "name": "Jellu_Orb_AirIdle_16" },
+					{ "time": 0.6, "name": "Jellu_Orb_AirIdle_17" },
+					{ "time": 0.6333333, "name": "Jellu_Orb_AirIdle_18" },
+					{ "time": 0.6666667, "name": "Jellu_Orb_AirIdle_19" }
+				]
+			}
+		}
+	},
+	"Splash": {
+		"slots": {
+			"Jellu_DropSplash_00": {
+				"attachment": [
+					{ "name": "Jellu_DropSplash_00" },
+					{ "time": 0.06666667, "name": "Jellu_DropSplash_01" },
+					{ "time": 0.13333334, "name": "Jellu_DropSplash_02" },
+					{ "time": 0.2, "name": "Jellu_DropSplash_03" },
+					{ "time": 0.2666667, "name": "Jellu_DropSplash_04" },
+					{ "time": 0.3333333, "name": "Jellu_DropSplash_05" },
+					{ "time": 0.4, "name": "Jellu_DropSplash_06" },
+					{ "time": 0.4666667, "name": "Jellu_DropSplash_07" },
+					{ "time": 0.5333333, "name": "Jellu_DropSplash_08" }
+				]
+			},
+			"Jellu_Orb_AirIdle_00": {
+				"rgba": [
+					{ "color": "ffffff00" }
+				]
+			}
+		}
+	}
+}
+}

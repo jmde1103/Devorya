@@ -4131,6 +4131,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bbd6c44f536e20944aeb9004e83a6949, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleManager
+  enableBossAttackRecovery: 1
+  bossImpactOffset: {x: 0, y: 0}
+  enableBossAttackCamera: 1
+  bossAttackZoomScale: 1.65
+  bossAttackZoomDuration: 0.2
+  bossAttackRestoreDuration: 0.3
+  bossAttackZoomHold: 0.03
+  bossAttackRestoreHold: 0.08
+  bossAttackCameraOffset: {x: 0, y: 0}
+  enableBossSlamCamera: 1
+  enableBossSlamGlobalSlow: 1
+  bossSlamFocusGroundRatio: 0.4
   bossSummonFadeDuration: 0.3
   enableBossVisibility: 1
   visibilityBossController: {fileID: 1069577432}
@@ -116998,7 +117010,7 @@ MonoBehaviour:
   summonData: {fileID: 11400000, guid: f8a0adae88a8a5b45af0d36308b42f6c, type: 2}
   enableSlamCapture: 1
   enableMoveCapture: 1
-  pushDirection: 9
+  pushDirection: 4
   pushTarget: 0
   enableBackgroundSlamPush: 1
   testStageData: {fileID: 0}
@@ -172453,6 +172465,10 @@ PrefabInstance:
       propertyPath: targetCamera
       value: 
       objectReference: {fileID: 330585545}
+    - target: {fileID: 6783244087168271542, guid: 7a944ce261228244fa4da8d5774510a0, type: 3}
+      propertyPath: fireflyBoardManager
+      value: 
+      objectReference: {fileID: 1009230094}
     - target: {fileID: 6783244087168271542, guid: 7a944ce261228244fa4da8d5774510a0, type: 3}
       propertyPath: pixelCameraController
       value: 

@@ -88,6 +88,56 @@ public class BossBattleData : ScriptableObject
 
 
     // =====================================================
+    // Boss Automatic Return
+    // =====================================================
+
+    public enum BossReturnTargetMode
+    {
+        RemainingEnemyPiece = 0,
+        FixedBoardPosition = 1
+    }
+
+
+    [Header("Boss Automatic Return")]
+
+    [Tooltip("보스 자동 복귀 시스템 활성화")]
+    public bool enableAutomaticReturn = false;
+
+
+    [Tooltip("소환된 적군 King이 캡처되면 복귀")]
+    public bool returnOnKingCaptured = true;
+
+
+    [Tooltip("남은 소환 기물 수에 따라 복귀")]
+    public bool returnOnRemainingPieces = true;
+
+
+    [Min(0)]
+    [Tooltip("남은 소환 기물이 해당 수량 이하이면 복귀")]
+    public int remainingPieceCount = 1;
+
+
+    // =====================================================
+    // Boss Return Target
+    // =====================================================
+
+    [Header("Boss Return Target")]
+
+    [Tooltip("생존 소환 기물 또는 지정된 타일을 선택")]
+    public BossReturnTargetMode returnTargetMode =
+        BossReturnTargetMode.RemainingEnemyPiece;
+
+
+    [Tooltip("고정 복귀 좌표 및 생존 기물이 없을 때 사용할 좌표")]
+    public Vector2Int returnBoardTile =
+        new Vector2Int(2, 3);
+
+
+    [Tooltip("보스 자동 복귀 조건 및 목표 위치 로그")]
+    public bool showAutomaticReturnLog = true;
+
+
+    // =====================================================
     // Validation
     // =====================================================
 

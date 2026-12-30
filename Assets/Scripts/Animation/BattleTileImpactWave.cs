@@ -225,6 +225,59 @@ public class BattleTileImpactWave : MonoBehaviour
                 originalLocalPosition;
         }
 
+
+        // <변경부분>
+        // 웨이브 도중 생성된 기물 전용 생성자
+        //
+        // 생성 순간 타일에 적용 중인 높이를 제외하고
+        // 웨이브 종료 후 돌아갈 기준 위치를 저장한다.
+
+        public TransformState(
+            Transform target,
+            Vector3 currentWorldOffset)
+        {
+            Target = target;
+
+            Parent = target.parent;
+
+
+            Vector3 localOffset =
+                Parent != null
+                    ? Parent.InverseTransformVector(
+                        currentWorldOffset
+                    )
+                    : currentWorldOffset;
+
+
+            originalLocalPosition =
+                target.localPosition - localOffset;
+
+
+            // 현재 적용된 실제 위치는 그대로 유지한다.
+
+            lastAppliedLocalPosition =
+                target.localPosition;
+        }
+
+
+        // <변경부분>
+        // 원래 위치에서 현재 웨이브에 의해
+        // 얼마나 이동했는지 월드 좌표로 반환한다.
+
+        public Vector3 GetCurrentWorldOffset()
+        {
+            Vector3 localOffset =
+                lastAppliedLocalPosition -
+                originalLocalPosition;
+
+
+            return Parent != null
+                ? Parent.TransformVector(
+                    localOffset
+                )
+                : localOffset;
+        }
+
         public bool IsUnchanged()
         {
             if (Target == null ||
@@ -1301,6 +1354,128 @@ public class BattleTileImpactWave : MonoBehaviour
         if (!hasPendingTile)
         {
             StopAndRestore();
+        }
+    }
+
+
+    // =====================================================
+    // Runtime Piece Registration
+    // =====================================================
+
+    // <변경부분>
+    // 진행 중인 웨이브에 새로 생성된 기물을 등록한다.
+    //
+    // 보스 소환 도중 타일의 반동 높이가
+    // 기물의 영구적인 생성 높이로 남는 것을 방지한다.
+
+    internal void RegisterSpawnedPieceDuringWave(
+        Piece spawnedPiece)
+    {
+        if (!IsPlaying ||
+            activeWaveSettings == null ||
+            spawnedPiece == null ||
+            spawnedPiece.CurrentTile == null)
+        {
+            return;
+        }
+
+
+        Tile spawnTile =
+            spawnedPiece.CurrentTile;
+
+
+        // 기존 웨이브 목록 재사용
+        // 별도의 리스트 생성 및 씬 탐색 없음
+
+        for (int i = 0;
+             i < activeTiles.Count;
+             i++)
+        {
+            TileWaveState state =
+                activeTiles[i];
+
+
+            if (state.finished ||
+                state.tile != spawnTile ||
+                state.tileState == null)
+            {
+                continue;
+            }
+
+
+            // 타일이 외부 시스템에 의해 변경됐다면
+            // 기존 안전장치에 처리를 맡긴다.
+
+            if (!state.tileState.IsUnchanged())
+            {
+                return;
+            }
+
+
+            // 현재 타일에 적용 중인 웨이브 높이
+
+            Vector3 currentWorldOffset =
+                state.tileState.GetCurrentWorldOffset();
+
+
+            // 기물이 타일의 자식이면
+            // 이미 타일 이동을 상속하고 있으므로
+            // 추가 위치 보정은 필요하지 않다.
+
+            bool followsTile =
+                spawnedPiece.transform.IsChildOf(
+                    spawnTile.transform
+                );
+
+
+            // 기물 웨이브가 비활성화된 경우
+            // 현재 타일의 반동 높이만 제거한다.
+
+            if (!activeWaveSettings.affectPieces)
+            {
+                if (!followsTile)
+                {
+                    spawnedPiece.transform.position -=
+                        currentWorldOffset;
+                }
+
+                return;
+            }
+
+
+            // 동일한 기물 중복 등록 방지
+
+            if (state.piece == spawnedPiece)
+            {
+                return;
+            }
+
+
+            // 기존 기물이 있는 타일은 강제로 교체하지 않는다.
+
+            if (state.piece != null ||
+                state.pieceState != null)
+            {
+                return;
+            }
+
+
+            // 새 기물 등록
+
+            state.piece = spawnedPiece;
+
+
+            if (!followsTile)
+            {
+                state.pieceState =
+                    new TransformState(
+                        spawnedPiece.transform,
+                        currentWorldOffset
+                    );
+            }
+
+
+            return;
         }
     }
 

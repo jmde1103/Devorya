@@ -122,7 +122,11 @@ public static class BossSlamCaptureFeedback
             body.sortingOrder = Mathf.Clamp(bossRenderer.sortingOrder + relativeOrder, -32768, 32767);
         }
         Vector3 delta, origin;
+
         float arc, spin;
+
+        // WorldRoot 확대 대응 포물선 높이
+        Vector3 localArc;
         public void Init(
      Renderer source,
      Transform root,
@@ -228,9 +232,26 @@ public static class BossSlamCaptureFeedback
                     (h+margin-Mathf.Sign(direction.y)*rel.y)/Mathf.Abs(direction.y);
                 distance=Mathf.Max(1f,Mathf.Min(tx,ty));
             }
-            delta=direction*distance*1.18f;
-            arc=distance*(direction.y < -.5f ? .10f : .25f);
-            spin=(direction.x<0?1:-1)*Rng.Next(350,570);
+            // 확대 이전에 비행 거리와 높이를
+            // 타격 이펙트의 로컬 좌표로 변환한다.
+
+            delta =
+                pivot.parent.InverseTransformVector(
+                    direction * distance * 1.18f
+                );
+
+            arc =
+                distance *
+                (direction.y < -.5f ? .10f : .25f);
+
+            localArc =
+                pivot.parent.InverseTransformVector(
+                    Vector3.up * arc
+                );
+
+            spin =
+                (direction.x < 0 ? 1 : -1) *
+                Rng.Next(350, 570);
         }
 
         // <변경부분> 피격 눌림 데이터
@@ -328,10 +349,12 @@ public static class BossSlamCaptureFeedback
             // 기존 발사 궤적 유지
             float u = Mathf.Clamp01(t / duration);
 
-            pivot.position =
-                origin +
+            // 타격 이펙트의 자식 원점에서 발사한다.
+            // WorldRoot의 확대 및 축소를 함께 추종한다.
+
+            pivot.localPosition =
                 delta * u +
-                Vector3.up * (4f * arc * u * (1f - u));
+                localArc * (4f * u * (1f - u));
 
             pivot.rotation =
                 Quaternion.Euler(0, 0, spin * u);

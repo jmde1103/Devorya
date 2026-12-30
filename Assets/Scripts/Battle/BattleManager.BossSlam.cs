@@ -41,10 +41,162 @@ public partial class BattleManager
     // =====================================================
     // Boss Slam Runtime
     // =====================================================
-
     // 사망 효과 처리 중 중복 Capture 요청 방지.
 
     private bool isResolvingBossSlamCapture;
+
+
+    // =====================================================
+    // Boss Slam Impact Cinematic
+    // =====================================================
+
+    [Header("Boss Slam Impact Cinematic")]
+
+    [SerializeField]
+    private bool enableBossSlamCamera = true;
+
+    [SerializeField]
+    private bool enableBossSlamGlobalSlow = true;
+
+
+    [Tooltip(
+        "슬램 확대 중심을 보스 몸체 중심에서 " +
+        "착지 지점 방향으로 이동시키는 비율입니다. " +
+        "0은 몸체 중심, 1은 착지 지점입니다."
+    )]
+    [SerializeField, Range(0f, 1f)]
+    private float bossSlamFocusGroundRatio = 0.4f;
+
+
+    private PixelHitEffect bossSlamSlowEffect;
+
+
+    private bool IsBossSlamCinematicPlaying =>
+        (pixelCameraController != null &&
+         pixelCameraController.IsBossSlamCameraPlaying) ||
+
+        (bossSlamSlowEffect != null &&
+         bossSlamSlowEffect.IsBossSlowPlaying);
+
+
+    internal bool PlayBossSlamImpactCinematic(
+        BossBattleController boss,
+        Vector3 landingPosition,
+        BossLandingFeedbackController.Settings shake)
+    {
+        if (boss == null ||
+            !boss.IsInitialized ||
+            isBattleEnded ||
+            IsBossSlamCinematicPlaying)
+        {
+            return false;
+        }
+
+
+        // 기존 보스 공격 전체 슬로우 설정 재사용
+
+        bossSlamSlowEffect =
+            enableBossSlamGlobalSlow
+                ? PixelHitEffect.PlayBossSlamSlow()
+                : null;
+
+
+        if (!enableBossSlamCamera ||
+            pixelCameraController == null)
+        {
+            return false;
+        }
+
+
+        // 기존 Boss Attack과 동일한
+        // WorldRoot 소속 검사
+
+        Transform world =
+            pixelCameraController.WorldRoot;
+
+        BossMovementController movement =
+            boss.MovementController;
+
+
+        if (world == null ||
+            boss.BossInstance == null ||
+            movement == null ||
+            movement.MovementRoot == null ||
+            !boss.BossInstance.transform.IsChildOf(world) ||
+            !movement.MovementRoot.IsChildOf(world))
+        {
+            Debug.LogWarning(
+                "[BossSlamCamera] 보스 또는 MovementRoot의 " +
+                "WorldRoot 연결 상태를 확인하세요.",
+                this
+            );
+
+            return false;
+        }
+
+
+        Vector3 focusPosition =
+            landingPosition;
+
+
+        // 보스 공격과 동일하게 Spine 몸체의 중심 사용
+
+        var animation =
+            boss.AnimationController;
+
+
+        if (animation != null &&
+            animation.SkeletonAnimation != null)
+        {
+            MeshRenderer body =
+                animation.SkeletonAnimation
+                    .GetComponent<MeshRenderer>();
+
+            if (body != null &&
+                body.bounds.size.sqrMagnitude > 0.0001f)
+            {
+                Vector3 bodyCenter =
+                    body.bounds.center;
+
+
+                // 좌우 중심은 기존 보스 몸체 중심 유지
+
+                focusPosition.x =
+                    bodyCenter.x;
+
+
+                // <변경부분>
+                // 슬램 착지 충격 지점이 잘 보이도록
+                // 몸체 중심에서 실제 지면 방향으로
+                // 카메라 포커스를 하향 보정한다.
+                //
+                // 보스 크기 및 기존 확대 배율에
+                // 따라 자동으로 보정된다.
+
+                focusPosition.y =
+                    Mathf.Lerp(
+                        bodyCenter.y,
+                        landingPosition.y,
+                        bossSlamFocusGroundRatio
+                    );
+            }
+        }
+
+
+        // 기존 Boss Attack Camera의 실제 설정값 공유
+
+        return pixelCameraController.PlayBossSlamCamera(
+            focusPosition,
+            bossAttackCameraOffset,
+            bossAttackZoomScale,
+            bossAttackZoomDuration,
+            bossAttackZoomHold,
+            bossAttackRestoreHold,
+            bossAttackRestoreDuration,
+            bossSlamSlowEffect,
+            shake
+        );
+    }
 
 
     // =====================================================

@@ -612,6 +612,18 @@ public partial class BattleManager
         if (activePiece != null &&
             activePiece.Team == PieceTeam.Player)
         {
+            // <변경부분>
+            // Attack Chance 동안 실제 보스 공격이
+            // 가능한 상태인지 한 번만 확인한다.
+
+            bool canPreviewBossAttack =
+                attackChanceBoss != null &&
+                attackChanceBoss == visibilityBossController &&
+                attackChanceBoss.IsAttackChanceActive &&
+                !attackChanceBoss.IsAttackChanceReturning &&
+                CanTargetBoss(activePiece);
+
+
             for (int i = 0;
                  i < selectableTiles.Count;
                  i++)
@@ -623,7 +635,29 @@ public partial class BattleManager
                     continue;
                 }
 
-                if (!IsTileBehindBoss(
+
+                // <변경부분>
+                // 기존 선택 가능 목록에 포함된
+                // 보스 점유 타일은 공격 대상 타일로 처리한다.
+
+                bool isBossAttackTile =
+                    canPreviewBossAttack &&
+                    area.Contains(
+                        new Vector2Int(
+                            tile.X,
+                            tile.Y
+                        )
+                    );
+
+
+                // 일반 이동 및 공격 타일은
+                // 기존 가림 판정을 그대로 사용한다.
+                //
+                // 보스 직접 공격 타일은 점유 영역 내부라도
+                // 반투명 대상으로 포함한다.
+
+                if (!isBossAttackTile &&
+                    !IsTileBehindBoss(
                         tile,
                         area,
                         false))
@@ -631,11 +665,17 @@ public partial class BattleManager
                     continue;
                 }
 
+
+                // 이동 또는 공격 가능 타일 미리보기
+
                 targetAlpha =
                     Mathf.Min(
                         targetAlpha,
                         bossMovePreviewAlpha
                     );
+
+
+                // 실제 마우스 및 터치 호버 타일
 
                 if (tile == hoverTile)
                 {

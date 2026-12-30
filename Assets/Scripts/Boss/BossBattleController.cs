@@ -11,7 +11,7 @@ using UnityEngine;
 // 전용 컨트롤러에 요청한다.
 
 [DisallowMultipleComponent]
-public class BossBattleController : MonoBehaviour
+public partial class BossBattleController : MonoBehaviour
 {
     // =====================================================
     // References
@@ -59,6 +59,26 @@ public class BossBattleController : MonoBehaviour
 
     [SerializeField, InspectorName("보스 소환 데이터")]
     private BossSummonData summonData;
+
+
+    // <변경부분>
+    // 보스별 전용 소환 연출에서 사용하는 읽기 전용 참조
+
+    internal BossSummonData SummonData =>
+        summonData;
+
+    internal BattleManager SummonBattleManager =>
+        battleManager;
+
+    internal Transform SummonWorldRoot =>
+        bossVisualRoot;
+
+
+    // <변경부분>
+    // 보스 소환 과정에서 기존 타일 웨이브 참조를 재사용한다.
+
+    internal BattleTileImpactWave SummonTileImpactWave =>
+        tileImpactWave;
 
 
     // =====================================================
@@ -243,6 +263,47 @@ public class BossBattleController : MonoBehaviour
 
 
     // =====================================================
+    // Boss Health
+    // =====================================================
+
+    public bool IsBossDefeated =>
+        IsInitialized &&
+        currentHP <= 0;
+
+
+    public bool CanReceiveAttackChanceHit =>
+        IsInitialized &&
+        IsAttackChanceActive &&
+        !IsAttackChanceReturning &&
+        HasBoardOccupancy &&
+        currentHP > 0;
+
+
+    // Attack Chance 공격 피해 처리
+    // 현재 모든 플레이어 기물의 피해량은 1 고정
+
+    internal bool TryReceiveAttackChanceHit()
+    {
+        if (!CanReceiveAttackChanceHit)
+        {
+            return false;
+        }
+
+        currentHP = Mathf.Max(
+            0,
+            currentHP - 1
+        );
+
+        Debug.Log(
+            $"[BossHit] 피해 1 | HP {currentHP}/{maxHP}",
+            this
+        );
+
+        return true;
+    }
+
+
+    // =====================================================
     // Boss Summon
     // =====================================================
 
@@ -342,353 +403,6 @@ public class BossBattleController : MonoBehaviour
             this,
             summonData
         );
-    }
-
-    // =====================================================
-    // Attack Chance 시작
-    // =====================================================
-
-    [ContextMenu("Boss Test/Start Attack Chance")]
-    private void TestStartAttackChance()
-    {
-        TryStartAttackChance();
-    }
-
-
-    public bool TryStartAttackChance()
-    {
-        if (!Application.isPlaying ||
-            !isActiveAndEnabled ||
-            !IsInitialized ||
-            isAttackChanceActive ||
-            isAttackChanceReturning ||
-            battleManager == null ||
-            movementController == null ||
-            movementController.IsMoving ||
-            animationController == null ||
-            !animationController.isActiveAndEnabled ||
-            !HasBoardOccupancy ||
-            pendingLandingNeedsRefresh ||
-            (tileImpactWave != null &&
-             tileImpactWave.IsPlaying))
-        {
-            Debug.LogWarning(
-                "[AttackChance] 현재 시작할 수 없는 상태입니다.",
-                this
-            );
-
-            return false;
-        }
-
-
-        // 필수 애니메이션 확인
-
-        if (!animationController.HasAnimation(
-                BossAnimationKey.AttackChanceStart) ||
-            !animationController.HasAnimation(
-                BossAnimationKey.AttackChanceIdle) ||
-            !animationController.HasAnimation(
-                BossAnimationKey.MoveStart) ||
-            !animationController.HasAnimation(
-                BossAnimationKey.MoveEnd))
-        {
-            Debug.LogWarning(
-                "[AttackChance] 필수 애니메이션이 없습니다.",
-                this
-            );
-
-            return false;
-        }
-
-        if (playAttackChanceEnd &&
-            !animationController.HasAnimation(
-                BossAnimationKey.AttackChanceEnd))
-        {
-            Debug.LogWarning(
-                "[AttackChance] Attack Chance End가 없습니다.",
-                this
-            );
-
-            return false;
-        }
-
-
-        // 복귀 위치 검증
-
-        Vector3 destination =
-            GetAttackChanceReturnPosition();
-
-        if (boardManager == null ||
-            activeBossData == null ||
-            !BossBoardPositionUtility.TryResolveWorldArea(
-                boardManager,
-                destination,
-                activeBossData.occupancySize,
-                out RectInt returnArea))
-        {
-            Debug.LogWarning(
-                "[AttackChance] 복귀 위치를 계산할 수 없습니다.",
-                this
-            );
-
-            return false;
-        }
-
-        RectInt battleArea = new RectInt(
-            0,
-            0,
-            boardManager.Width,
-            boardManager.Height
-        );
-
-        if (battleArea.Overlaps(returnArea))
-        {
-            Debug.LogWarning(
-                "[AttackChance] 복귀 위치가 배틀 보드와 겹칩니다.",
-                this
-            );
-
-            return false;
-        }
-
-
-        if (!battleManager.TryBeginBossAttackChance(this))
-        {
-            return false;
-        }
-
-        remainingAttackChanceTurns =
-            Mathf.Max(1, attackChanceTurns);
-
-        isAttackChanceActive = true;
-
-        isAttackChanceReturning = false;
-
-        attackChanceTakeoffHandled = false;
-
-        StartCoroutine(
-            PlayAttackChanceStartRoutine()
-        );
-
-        return true;
-    }
-
-
-    private Vector3 GetAttackChanceReturnPosition()
-    {
-        // 직접 지정한 복귀 위치 우선 사용
-
-        if (attackChanceReturnPoint != null)
-        {
-            return attackChanceReturnPoint.position;
-        }
-
-
-        // <변경부분>
-        // 현재 확대 / 축소 배율이 적용된
-        // 실제 복귀 월드 좌표를 다시 계산한다.
-
-        return bossVisualRoot.TransformPoint(
-            initialBossGroundLocal
-        );
-    }
-
-
-    private System.Collections.IEnumerator
-        PlayAttackChanceStartRoutine()
-    {
-        yield return animationController.PlayOnceRoutine(
-            BossAnimationKey.AttackChanceStart,
-            BossAnimationKey.AttackChanceIdle
-        ); battleManager.CancelBossAttackChance(this);
-
-        if (!IsInitialized ||
-            !isAttackChanceActive ||
-            battleManager == null)
-        {
-            yield break;
-        }
-
-        battleManager.FinishBossAttackChanceStart(this);
-
-        Debug.Log(
-            $"[AttackChance] 시작 완료 | " +
-            $"남은 턴: {remainingAttackChanceTurns}",
-            this
-        );
-    }
-
-
-    // =====================================================
-    // 플레이어 턴 종료 시 카운트 감소
-    // =====================================================
-
-    internal bool ConsumeAttackChanceTurn()
-    {
-        if (!isAttackChanceActive ||
-            isAttackChanceReturning ||
-            !IsInitialized)
-        {
-            return false;
-        }
-
-        remainingAttackChanceTurns =
-            Mathf.Max(
-                0,
-                remainingAttackChanceTurns - 1
-            );
-
-        Debug.Log(
-            $"[AttackChance] 남은 턴: " +
-            $"{remainingAttackChanceTurns}",
-            this
-        );
-
-        return remainingAttackChanceTurns == 0;
-    }
-
-
-    // =====================================================
-    // Attack Chance End → Move Start
-    // =====================================================
-
-    internal System.Collections.IEnumerator
-        PlayAttackChanceReturnRoutine()
-    {
-        isAttackChanceReturning = true;
-
-        attackChanceTakeoffHandled = false;
-
-
-        // Attack Chance End 실행
-        // 일반 Idle을 중간에 재생하지 않는다.
-
-        if (playAttackChanceEnd)
-        {
-            System.Collections.IEnumerator endRoutine =
-                animationController.PlayOnceRoutine(
-                    BossAnimationKey.AttackChanceEnd
-                );
-
-            bool speedApplied = false;
-
-            while (endRoutine.MoveNext())
-            {
-                if (!IsInitialized ||
-                    !isAttackChanceActive)
-                {
-                    yield break;
-                }
-
-                if (!speedApplied)
-                {
-                    var skeleton =
-                        animationController.SkeletonAnimation;
-
-                    if (skeleton != null &&
-                        skeleton.AnimationState != null)
-                    {
-                        var track =
-                            skeleton.AnimationState.GetTrack(0);
-
-                        if (track != null)
-                        {
-                            track.TimeScale =
-                                Mathf.Max(
-                                    0.01f,
-                                    attackChanceEndPlaybackSpeed
-                                );
-
-                            speedApplied = true;
-                        }
-                    }
-                }
-
-                yield return endRoutine.Current;
-            }
-        }
-
-
-        if (!IsInitialized ||
-            !isAttackChanceActive ||
-            movementController == null ||
-            animationController == null)
-        {
-            yield break;
-        }
-
-
-        // End 마지막 자세에서 즉시 Move Start로 전환
-
-        Vector3 destination =
-            GetAttackChanceReturnPosition();
-
-        if (!movementController.TryMoveTo(destination))
-        {
-            Debug.LogWarning(
-                "[AttackChance] 배경 복귀 이동 실패",
-                this
-            );
-
-            animationController.PlayIdle();
-
-            ResetAttackChanceState();
-
-            yield break;
-        }
-
-
-        // End → Move Start 연결 보간
-
-        var moveSkeleton =
-            animationController.SkeletonAnimation;
-
-        if (moveSkeleton != null &&
-            moveSkeleton.AnimationState != null)
-        {
-            var moveTrack =
-                moveSkeleton.AnimationState.GetTrack(0);
-
-            if (moveTrack != null)
-            {
-                moveTrack.MixDuration =
-                    Mathf.Max(
-                        0f,
-                        attackChanceMoveMix
-                    );
-            }
-        }
-
-
-        while (IsInitialized &&
-               movementController != null &&
-               movementController.IsMoving)
-        {
-            yield return null;
-        }
-
-
-        if (IsInitialized)
-        {
-            Debug.Log(
-                "[AttackChance] 배경 복귀 완료",
-                this
-            );
-        }
-
-        ResetAttackChanceState();
-    }
-
-
-    internal void ResetAttackChanceState()
-    {
-        remainingAttackChanceTurns = 0;
-
-        isAttackChanceActive = false;
-
-        isAttackChanceReturning = false;
-
-        attackChanceTakeoffHandled = false;
     }
 
 
@@ -1553,15 +1267,15 @@ public class BossBattleController : MonoBehaviour
         {
             attackChanceTakeoffHandled = true;
 
-            Debug.Log(
-                "[AttackChance] Takeoff | 소환 연출 시작 지점",
-                this
-            );
+            // <변경부분>
+            // 현재 보스 전용 패턴에 등록된
+            // Takeoff 연출을 한 번만 실행한다.
 
-            // 다음 작업
-            // 보스 몸에서 구체 발사
-            // 고정 / 랜덤 소환 위치 예약
-            // 포물선 이동 및 순차 소환
+            var callback = chanceTakeoff;
+
+            chanceTakeoff = null;
+
+            callback?.Invoke();
         }
 
 

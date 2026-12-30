@@ -368,7 +368,11 @@ public partial class BattleManager : MonoBehaviour
     // <변경부분> AI 매니저가 다른 행동 연출 진행 여부를 확인할 수 있도록 공개한다.
     public bool IsActionAnimating
     {
-        get { return isActionAnimating; }
+        get
+        {
+            return isActionAnimating ||
+                   automaticBossSlamRunning;
+        }
     }
 
 
@@ -379,11 +383,33 @@ public partial class BattleManager : MonoBehaviour
     internal BossBattleController ZoomBoss { get; set; }
 
 
-    public bool IsManualZoomLocked =>
-        isActionAnimating ||
-        isAttackChanceSequenceLocked ||
+    // <변경부분>
+    // 보스 착지 이펙트에서 기존 Pixel Camera의
+    // WorldRoot 좌표계를 사용할 수 있도록 제공한다.
+
+    internal Transform BossEffectWorldRoot =>
+        pixelCameraController != null
+            ? pixelCameraController.WorldRoot
+            : null;
+
+
+    // <변경부분>
+    // 자동 및 수동 슬램의 카메라 입력 잠금
+
+    private bool IsBossSlamInputLocked =>
+        automaticBossSlamRunning ||
+        IsBossSlamCinematicPlaying ||
         isResolvingBossSlamCapture ||
         Pushing ||
+        (ZoomBoss != null &&
+         ZoomBoss.SlamController != null &&
+         ZoomBoss.SlamController.IsSlamming);
+
+
+    public bool IsManualZoomLocked =>
+        IsActionAnimating ||
+        isAttackChanceSequenceLocked ||
+        IsBossSlamInputLocked ||
         (ZoomBoss != null &&
          ZoomBoss.BlocksManualZoom);
 
@@ -422,8 +448,16 @@ public partial class BattleManager : MonoBehaviour
             // <변경부분> 전투 행동뿐 아니라
             // Battle Announcement 및 전투 보드 등장 연출 중에도
             // PC / Mobile 수동 Camera Drag를 잠근다.
+            // <변경부분>
+            // 수동 슬램 및 자동 슬램 진행 중
+            // PC Drag와 Mobile Drag를 함께 차단한다.
+            // 보스 이동과 착지 웨이브 잔여 구간도 포함한다.
+
             if (isBattleEnded ||
-                isActionAnimating ||
+                IsActionAnimating ||
+                IsBossSlamInputLocked ||
+                (ZoomBoss != null &&
+                 ZoomBoss.BlocksManualZoom) ||
                 isBattleAnnouncementPlaying ||
                 isBattleIntroActive)
             {
@@ -796,7 +830,12 @@ public partial class BattleManager : MonoBehaviour
     public void SelectPiece(Piece piece)
     {
         // <변경부분> 밀어내기 중 입력 차단
-        if (Pushing) return;
+        if (Pushing ||
+            automaticBossSlamRunning ||
+            IsBossSlamCinematicPlaying)
+        {
+            return;
+        }
 
         // <변경부분>
         // 초기 등장 연출 중에는 기물 클릭을 처리하지 않는다.
@@ -905,23 +944,25 @@ public partial class BattleManager : MonoBehaviour
         }
 
         // <변경부분>
-        // 실제 조작할 수 없는 기물은 기존처럼 선택 불가.
-        // 단, Player 턴의 상대 기물은 이동 불가 상태여도
-        // 스테이터스와 이동 범위 정보를 확인할 수 있게 한다.
-        if (piece.CanMoveThisTurn == false &&
+        // 기물의 선택 가능 여부와 행동 가능 여부를 분리한다.
+        //
+        // 행동불가 상태에서도 기물 선택 및
+        // 스테이터스 조회는 허용한다.
+        //
+        // 벽 등 원래 조작할 수 없는 기물은
+        // 기존 선택 제한을 유지한다.
+
+        if (!piece.CanMove &&
             !(currentTurn == BattleTurn.Player &&
               piece.Team != PieceTeam.Player))
         {
             selectedPiece = null;
 
-            // 선택된 기물이 없으므로 액션 버튼 숨김
             if (battleUIController != null)
             {
                 battleUIController.HideActionButtons();
             }
 
-            // <변경부분> 선택은 해제하지만
-            // 전체 타입 아이콘 토글 상태는 유지한다.
             RefreshTypeIconVisuals();
             return;
         }
@@ -1041,10 +1082,16 @@ public partial class BattleManager : MonoBehaviour
         // 선택 기물 아이콘에는 상승과 점멸 연출을 적용한다.
         RefreshTypeIconVisuals();
 
-        // 이동 가능 타일 표시
-        ShowMovableTiles(
-            selectedPiece
-        );
+        // <변경부분>
+        // 행동불가 기물도 선택할 수 있지만
+        // 이동 및 공격 가능 타일은 표시하지 않는다.
+
+        if (selectedPiece.CanMoveThisTurn)
+        {
+            ShowMovableTiles(
+                selectedPiece
+            );
+        }
 
         // <변경부분> 이벤트 시스템이 특정 기물 선택을
         // 기다리고 있었다면 실제 Battle 선택이 성공한 뒤
@@ -1245,7 +1292,12 @@ public partial class BattleManager : MonoBehaviour
     public void SelectTile(Tile tile)
     {
         // <변경부분> 밀어내기 중 입력 차단
-        if (Pushing) return;
+        if (Pushing ||
+            automaticBossSlamRunning ||
+            IsBossSlamCinematicPlaying)
+        {
+            return;
+        }
 
         // <변경부분>
         // 타일 등장 애니메이션이 끝날 때까지 클릭을 처리하지 않는다.
@@ -2079,7 +2131,12 @@ public partial class BattleManager : MonoBehaviour
     public void ConfirmPlayerDeployment()
     {
         // <변경부분> 밀어내기 중 배치 확정 차단
-        if (Pushing) return;
+        if (Pushing ||
+            automaticBossSlamRunning ||
+            IsBossSlamCinematicPlaying)
+        {
+            return;
+        }
 
         if (isPlayerDeploymentPhase == false ||
             isBattleAnnouncementPlaying)
@@ -2405,7 +2462,9 @@ public partial class BattleManager : MonoBehaviour
 
         // 다른 이동, 공격 또는 스킬 연출 중에는
         // 새로운 행동을 중복 실행하지 않는다.
-        if (isActionAnimating)
+        // 보스 자동 슬램 진행 중에도 동일하게 차단한다.
+
+        if (IsActionAnimating)
         {
             Debug.Log(
                 "전투 행동 실행 실패: 다른 행동이 진행 중입니다."
@@ -2460,6 +2519,43 @@ public partial class BattleManager : MonoBehaviour
 
             return false;
         }
+
+        // <변경부분>
+        // 보스 점유 타일 공격은 일반 이동 및
+        // 기물 캡처 처리와 분리한다.
+
+        if (attackChanceBoss != null &&
+            attackChanceBoss.IsBossOccupied(
+                targetPosition))
+        {
+            if (!CanAttackBossPosition(
+                    actingPiece,
+                    targetPosition))
+            {
+                return false;
+            }
+
+            Tile bossTargetTile =
+                boardManager.GetTile(
+                    targetPosition.x,
+                    targetPosition.y
+                );
+
+            if (bossTargetTile == null)
+            {
+                return false;
+            }
+
+            StartCoroutine(
+                ExecuteBossAttackRoutine(
+                    actingPiece,
+                    bossTargetTile
+                )
+            );
+
+            return true;
+        }
+
 
         // 공용 이동 판정기를 사용해
         // 요청받은 목표 좌표가 실제 합법 행동인지 검사한다.
@@ -3299,6 +3395,15 @@ public partial class BattleManager : MonoBehaviour
                 // 흡수 공격에서는 PieceAnimationManager가
                 // Down_Absorb 전체 종료까지 기다리고 복귀하므로
                 // Down_Absorb 중간에 타겟 제거 또는 외형 변경이 실행되지 않는다.
+                // <변경부분>
+                // 실제 제거 직전에 소환 King 캡처 여부 기록
+                // 방어 및 회피 성공 시에는 실행되지 않는다.
+
+                NotifyBossReturnPieceCaptured(
+                    targetPiece
+                );
+
+
                 pieceManager.RemovePiece(targetPiece);
 
                 // 실제 사망한 경우에만 퇴화 효과 처리
@@ -5018,6 +5123,17 @@ public partial class BattleManager : MonoBehaviour
         List<Vector2Int> selectablePositions =
             battleMoveValidator.GetSelectablePositions(piece);
 
+
+        // <변경부분>
+        // Attack Chance 활성화 상태에서는
+        // 보스 공격 가능 좌표를 추가한다.
+
+        AddBossAttackPositions(
+            piece,
+            selectablePositions
+        );
+
+
         for (int i = 0; i < selectablePositions.Count; i++)
         {
             Vector2Int position =
@@ -6045,7 +6161,8 @@ public partial class BattleManager : MonoBehaviour
     {
         if (isResolvingTurnEnd ||
             isBattleEnded ||
-            isAttackChanceSequenceLocked)
+            isAttackChanceSequenceLocked ||
+            automaticBossSlamRunning)
         {
             return;
         }
@@ -6203,6 +6320,50 @@ public partial class BattleManager : MonoBehaviour
 
         if (currentTurn == BattleTurn.Enemy &&
             TryProcessBossAttackChanceTurn())
+        {
+            return;
+        }
+
+
+
+        // <변경부분>
+        // 보스전에서 모든 플레이어 기물이
+        // 일시적인 행동불가 상태라면 턴을 넘긴다.
+
+        if (IsBossBattleStage &&
+            enableBossAttackRecovery &&
+            currentTurn == BattleTurn.Player &&
+            !isBattleEnded &&
+            !isPlayerDeploymentPhase &&
+            !isAttackChanceSequenceLocked &&
+            (eventSequenceController == null ||
+             !eventSequenceController
+                 .ShouldHoldBattleTurnForSequence) &&
+            AreAllPlayerPiecesActionDisabled())
+        {
+            Debug.Log(
+                "[BossAttack] 모든 플레이어 기물 행동불가. " +
+                "현재 턴을 넘깁니다."
+            );
+
+            ResolveNoActionableTurn(
+                PieceTeam.Player
+            );
+
+            return;
+        }
+
+
+        // <변경부분>
+        // 플레이어 행동이 끝나고 Enemy 턴에 진입할 때
+        // 보스 자동 복귀 조건을 검사한다.
+        //
+        // 자동 슬램 시작에 성공하면
+        // 이번 Enemy 턴의 일반 AI 행동을 생략한다.
+
+        if (IsBossBattleStage &&
+            currentTurn == BattleTurn.Enemy &&
+            TryStartAutomaticBossSlam())
         {
             return;
         }
@@ -6604,7 +6765,8 @@ public partial class BattleManager : MonoBehaviour
                     continue;
                 }
 
-                if (battleMoveValidator.HasAnySelectableTile(piece))
+                if (battleMoveValidator.HasAnySelectableTile(piece) ||
+                    HasBossAttackPosition(piece))
                 {
                     return false;
                 }

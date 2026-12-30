@@ -566,8 +566,15 @@ public partial class PieceAnimationManager : MonoBehaviour
         // BlackPixelBurstEffect를 생성한다.
         if (isAbsorbAction)
         {
+            // <변경부분>
+            // 마무리 흡수에서는 WorldRoot 확대에 대응하기 위해
+            // 실제 충돌한 공격 기물의 Transform도 전달한다.
+
             PlayAbsorbBlackPixelBurst(
-                targetWorldPosition
+                targetWorldPosition,
+                finalAbsorb && piece != null
+                    ? piece.transform
+                    : null
             );
 
             // <변경부분> 흡수 공격 전용 히트스톱
@@ -643,7 +650,8 @@ public partial class PieceAnimationManager : MonoBehaviour
         Piece piece,
         Vector3 targetWorldPosition,
         System.Action onApproachStart = null,
-        System.Action onBlockedImpact = null)
+        System.Action onBlockedImpact = null,
+        bool isBossAttack = false)
     {
         // 이동할 기물이 없으면 종료
         if (piece == null)
@@ -739,10 +747,25 @@ public partial class PieceAnimationManager : MonoBehaviour
             }
         }
 
-        // 내려찍는 도중 방어에 막히는 지점
-        // 완전히 타겟 위치까지 내려가지 않고 중간 지점까지만 내려감
-        Vector3 blockedImpactPosition = Vector3.Lerp(extraRisePosition, targetWorldPosition, 0.65f);
-        yield return MoveTransformRoutine(piece.transform, extraRisePosition, blockedImpactPosition, attackSlamDuration * 0.65f);
+        // 일반 방어는 기존 65% 지점에서 반동
+        // 보스 공격은 몸체 중심까지 내려찍는다.
+
+        float impactRatio =
+            isBossAttack ? 1f : 0.65f;
+
+        Vector3 blockedImpactPosition =
+            Vector3.Lerp(
+                extraRisePosition,
+                targetWorldPosition,
+                impactRatio
+            );
+
+        yield return MoveTransformRoutine(
+            piece.transform,
+            extraRisePosition,
+            blockedImpactPosition,
+            attackSlamDuration * impactRatio
+        );
 
         // 방어 충격 피드백
         PlayAttackImpactFeedback();
@@ -761,7 +784,8 @@ public partial class PieceAnimationManager : MonoBehaviour
         var blockedFx = PixelHitEffect.Strike(
             piece,
             blockedImpactPosition,
-            true
+            true,
+            isBossAttack
         );
 
         onBlockedImpact?.Invoke();
@@ -865,7 +889,49 @@ public partial class PieceAnimationManager : MonoBehaviour
         }
 
         // 방어 연출이 끝나면 임시 Sorting Order 복구
-        RestoreSortingOrder(attackVisualController, attackPieceRenderer, originalSortingOrder, changedSortingOrder);
+        RestoreSortingOrder(
+            attackVisualController,
+            attackPieceRenderer,
+            originalSortingOrder,
+            changedSortingOrder
+        );
+
+
+        // =============================================
+        // Boss Attack Cinematic Wait
+        // =============================================
+
+        // 보스 공격에 한해서
+        // 타격 이펙트 및 카메라 흔들림이 종료된 후
+        // 카메라 복귀를 허용한다.
+
+        if (isBossAttack)
+        {
+            float waitElapsed = 0f;
+
+            while (blockedFx != null ||
+                   cameraShakeCoroutine != null)
+            {
+                if (Time.timeScale > 0f)
+                {
+                    waitElapsed +=
+                        Time.unscaledDeltaTime;
+                }
+
+                // 예외적인 연출 종료 실패 대비
+
+                if (waitElapsed >= 5f)
+                {
+                    Debug.LogWarning(
+                        "[BossAttack] 타격 연출 종료 대기 시간 초과"
+                    );
+
+                    break;
+                }
+
+                yield return null;
+            }
+        }
     }
 
 
@@ -1247,7 +1313,8 @@ public partial class PieceAnimationManager : MonoBehaviour
     // <변경부분> 흡수 공격 내려찍기 충격 순간
     // 상대 기물 위치에서 검은 픽셀 파티클을 생성해 재생한다.
     private void PlayAbsorbBlackPixelBurst(
-        Vector3 targetWorldPosition)
+        Vector3 targetWorldPosition,
+        Transform impactSource = null)
     {
         // 프리팹이 연결되지 않았다면 실행하지 않음
         if (blackPixelBurstEffectPrefab == null)
@@ -1260,16 +1327,89 @@ public partial class PieceAnimationManager : MonoBehaviour
             return;
         }
 
-        // <변경부분> 버튼에서 사용하는 프리팹 원본과
+
+        // 버튼에서 사용하는 프리팹 원본과
         // 별도의 파티클 인스턴스를 생성한다.
+
         PixelBurstEffect effectInstance =
             Instantiate(
                 blackPixelBurstEffectPrefab
             );
 
-        // <변경부분> 프리팹의 기존 스케일을 기준으로
-        // Inspector의 설정 배율을 적용한다.
-        // 기본값 0.8이면 원본 프리팹 크기의 80%로 표시된다.
+
+        // =============================================
+        // Final Absorb WorldRoot Zoom Compensation
+        // =============================================
+
+        // 마무리 흡수에만 확대 좌표 보정을 적용한다.
+        // 일반 흡수와 UI 버튼 이펙트는 기존 설정을 유지한다.
+
+        if (impactSource != null &&
+            impactSource.parent != null)
+        {
+            // 공격 기물과 동일한 좌표계를 사용한다.
+            // 공격 기물 자체의 자식으로 연결하지 않으므로
+            // 기물 애니메이션과 외형 변경의 영향을 받지 않는다.
+
+            effectInstance.transform.SetParent(
+                impactSource.parent,
+                false
+            );
+
+
+            // 확대가 시작된 이후의 실제 충돌 위치를 사용한다.
+
+            targetWorldPosition =
+                impactSource.position;
+
+
+            // 자식 파티클까지 모두 처리한다.
+
+            ParticleSystem[] particleSystems =
+                effectInstance
+                    .GetComponentsInChildren<ParticleSystem>(
+                        true
+                    );
+
+            foreach (ParticleSystem particle in particleSystems)
+            {
+                if (particle == null)
+                {
+                    continue;
+                }
+
+
+                // Play On Awake로 먼저 생성된 입자 제거
+
+                particle.Stop(
+                    false,
+                    ParticleSystemStopBehavior
+                        .StopEmittingAndClear
+                );
+
+
+                ParticleSystem.MainModule main =
+                    particle.main;
+
+
+                // 이미 방출된 입자도 WorldRoot 확대를 따라간다.
+
+                main.simulationSpace =
+                    ParticleSystemSimulationSpace.Local;
+
+
+                // <변경부분>
+                // 부모 Transform의 확대 배율은 상속하지 않는다.
+                // 파티클 자체의 로컬 스케일을 사용한다.
+
+                main.scalingMode =
+                    ParticleSystemScalingMode.Local;
+            }
+        }
+
+
+        // 기존 Inspector 설정 배율 유지
+
         float appliedScale =
             Mathf.Max(
                 0.01f,
@@ -1279,8 +1419,10 @@ public partial class PieceAnimationManager : MonoBehaviour
         effectInstance.transform.localScale *=
             appliedScale;
 
-        // <변경부분> 상대 기물이 있던 월드 위치에서 재생하고,
-        // 파티클 수명이 끝나면 생성된 인스턴스를 자동 제거한다.
+
+        // 보정된 타격 위치에서 재생하고
+        // 파티클 수명이 끝나면 자동 제거한다.
+
         effectInstance.PlayAtPositionAndDestroy(
             targetWorldPosition
         );

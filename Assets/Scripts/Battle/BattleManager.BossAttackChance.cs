@@ -178,27 +178,40 @@ public partial class BattleManager
     private IEnumerator ResolveBossAttackChanceEnd(
         BossBattleController boss)
     {
+        // 실행 당시의 실제 보스 인스턴스 기억
+
+        var owner =
+            boss != null
+                ? boss.BossInstance
+                : null;
+
+        bool completed = false;
+
         try
         {
             if (boss != null &&
                 boss.IsInitialized &&
                 !isBattleEnded)
             {
+                // 공통 End 및 보스 전용 행동 완료 대기
+
                 yield return
                     boss.PlayAttackChanceReturnRoutine();
             }
-
-            // 다음 작업
-            // 구체 착지 및 기물 생성 연출 완료 대기
         }
         finally
         {
-            if (attackChanceBoss == boss)
+            // 동일한 보스 인스턴스인 경우에만
+            // 현재 전투 상태를 정리한다.
+
+            if (boss != null &&
+                owner != null &&
+                boss.BossInstance == owner &&
+                attackChanceBoss == boss)
             {
-                if (boss != null)
-                {
-                    boss.ResetAttackChanceState();
-                }
+                boss.ResetAttackChanceState();
+
+                completed = true;
 
                 attackChanceBoss = null;
 
@@ -209,9 +222,11 @@ public partial class BattleManager
         }
 
 
-        // 보스의 복귀 및 소환을 적 턴 행동으로 처리
+        // 기존 보스가 제거되거나 교체된 경우
+        // 이전 코루틴이 임의로 턴을 종료하지 않는다.
 
-        if (!isBattleEnded &&
+        if (completed &&
+            !isBattleEnded &&
             currentTurn == BattleTurn.Enemy &&
             !isAttackChanceSequenceLocked &&
             isActiveAndEnabled)

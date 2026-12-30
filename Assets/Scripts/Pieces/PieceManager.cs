@@ -2262,21 +2262,25 @@ public partial class PieceManager : MonoBehaviour
         Piece piece,
         Vector3 targetWorldPosition,
         System.Action onApproachStart,
-        System.Action onBlockedImpact)
+        System.Action onBlockedImpact,
+        bool isBossAttack = false)
     {
-        PieceAnimationManager animationManager = GetPieceAnimationManager();
+        PieceAnimationManager animationManager =
+            GetPieceAnimationManager();
 
         if (animationManager == null)
         {
             yield break;
         }
 
-        yield return animationManager.PlayPieceBlockedAttackMoveAnimation(
-            piece,
-            targetWorldPosition,
-            onApproachStart,
-            onBlockedImpact
-        );
+        yield return animationManager
+            .PlayPieceBlockedAttackMoveAnimation(
+                piece,
+                targetWorldPosition,
+                onApproachStart,
+                onBlockedImpact,
+                isBossAttack
+            );
     }
 
     // <변경부분> 기존 외부 호출 호환용 래퍼

@@ -65,6 +65,28 @@ public class BossSpineAnimationController : MonoBehaviour
 
 
     // =====================================================
+    // Boss Hit Slow Motion
+    // =====================================================
+
+    [Header("Boss Hit Slow Motion")]
+
+    [SerializeField]
+    private bool enableBossHitSlowMotion = true;
+
+    [Tooltip("피격 직후 Hit 애니메이션 재생 속도")]
+    [SerializeField, Range(0.01f, 1f)]
+    private float bossHitSlowScale = 0.2f;
+
+    [Tooltip("피격 슬로우 유지 시간")]
+    [SerializeField, Min(0f)]
+    private float bossHitSlowDuration = 0.12f;
+
+    [Tooltip("정상 재생 속도로 복귀하는 시간")]
+    [SerializeField, Min(0f)]
+    private float bossHitRecoveryDuration = 0.12f;
+
+
+    // =====================================================
     // Movement Animation
     // =====================================================
 
@@ -877,12 +899,47 @@ public class BossSpineAnimationController : MonoBehaviour
 
         int requestVersion = animationVersion;
 
+
+        // =================================================
+        // Boss Hit Slow Motion
+        // =================================================
+
+        bool applyHitSlow =
+            enableBossHitSlowMotion &&
+            animationKey == BossAnimationKey.Hit &&
+            returnLoop == BossAnimationKey.AttackChanceIdle;
+
+        float originalTrackSpeed =
+            trackEntry.TimeScale;
+
+        float hitSlowElapsed = 0f;
+
+        float slowScale =
+            Mathf.Clamp(
+                bossHitSlowScale,
+                0.01f,
+                1f
+            );
+
+        float holdDuration =
+            Mathf.Max(0f, bossHitSlowDuration);
+
+        float recoveryDuration =
+            Mathf.Max(0f, bossHitRecoveryDuration);
+
+        if (applyHitSlow)
+        {
+            trackEntry.TimeScale =
+                originalTrackSpeed * slowScale;
+        }
+
+
         // <변경부분>
         // 고정된 Wait 시간 대신 실제 Spine의
         // 애니메이션 진행 상태를 확인한다.
         //
-        // Spine 4.3에서는 기존 GetCurrent 대신
-        // GetTrack을 사용하여 현재 TrackEntry를 확인한다.
+        // Spine 4.3 GetTrack 사용
+
         while (
             requestVersion == animationVersion &&
             isActiveAndEnabled &&
@@ -896,10 +953,69 @@ public class BossSpineAnimationController : MonoBehaviour
             if (trackEntry.TrackTime >=
                 trackEntry.Animation.Duration)
             {
+                if (applyHitSlow)
+                {
+                    trackEntry.TimeScale =
+                        originalTrackSpeed;
+                }
+
                 break;
             }
 
+
+            // =============================================
+            // 피격 애니메이션 전용 슬로우 처리
+            // =============================================
+
+            if (applyHitSlow)
+            {
+                if (hitSlowElapsed < holdDuration)
+                {
+                    trackEntry.TimeScale =
+                        originalTrackSpeed * slowScale;
+                }
+                else if (
+                    recoveryDuration > 0f &&
+                    hitSlowElapsed <
+                        holdDuration + recoveryDuration)
+                {
+                    float t =
+                        Mathf.Clamp01(
+                            (hitSlowElapsed - holdDuration) /
+                            recoveryDuration
+                        );
+
+                    float speed =
+                        Mathf.SmoothStep(
+                            slowScale,
+                            1f,
+                            t
+                        );
+
+                    trackEntry.TimeScale =
+                        originalTrackSpeed * speed;
+                }
+                else
+                {
+                    trackEntry.TimeScale =
+                        originalTrackSpeed;
+
+                    applyHitSlow = false;
+                }
+            }
+
             yield return null;
+
+            // 기존 전투 슬로우의 영향을 받지 않고
+            // 실제 시간을 기준으로 감속 시간을 관리한다.
+            // 게임이 완전히 일시정지된 경우에는 유지한다.
+
+            if (applyHitSlow &&
+                Time.timeScale > 0f)
+            {
+                hitSlowElapsed +=
+                    Time.unscaledDeltaTime;
+            }
         }
 
         // <변경부분>

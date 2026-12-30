@@ -114,6 +114,384 @@ public class PixelCameraController : MonoBehaviour
     public float CurrentWorldScale =>
         currentWorldScale;
 
+
+    // =====================================================
+    // Boss Slam Impact Camera
+    // 기존 Boss Attack의 Event Camera Shot 방식 재사용
+    // =====================================================
+
+    private Coroutine bossSlamCameraRoutine;
+
+    private Transform slamAnchor;
+
+    private Vector3 slamSavedPosition;
+
+    private float slamSavedScale;
+
+    private bool slamSavedLock;
+
+
+    internal bool IsBossSlamCameraPlaying
+    {
+        get;
+        private set;
+    }
+
+
+    internal bool PlayBossSlamCamera(
+        Vector3 impactPosition,
+        Vector2 cameraOffset,
+        float zoomScale,
+        float zoomDuration,
+        float zoomHold,
+        float restoreHold,
+        float restoreDuration,
+        PixelHitEffect slowEffect,
+        BossLandingFeedbackController.Settings shake)
+    {
+        if (!isActiveAndEnabled ||
+            worldRoot == null ||
+            cam == null ||
+            IsEventCameraShotPlaying ||
+            IsManualCameraInputLocked ||
+            isPlayingStartZoomAnimation ||
+            isPlayingLastPieceAttackCinematic ||
+            IsBossSlamCameraPlaying)
+        {
+            return false;
+        }
+
+
+        // 기존 Boss Attack과 동일한 카메라 상태 저장
+
+        slamSavedPosition =
+            transform.position;
+
+        slamSavedScale =
+            CurrentWorldScale;
+
+        slamSavedLock =
+            IsManualCameraInputLocked;
+
+
+        // WorldRoot 확대를 추종하는 임시 기준점
+
+        slamAnchor =
+            new GameObject(
+                "BossSlamCameraAnchor"
+            ).transform;
+
+        slamAnchor.SetParent(
+            WorldRoot,
+            false
+        );
+
+        slamAnchor.position =
+            impactPosition;
+
+
+        IsBossSlamCameraPlaying = true;
+
+        SetManualCameraInputLocked(true);
+
+
+        // 이미 확대된 상황에서 강제 축소 방지
+
+        float targetZoom =
+            Mathf.Max(
+                slamSavedScale,
+                zoomScale
+            );
+
+
+        bossSlamCameraRoutine =
+            StartCoroutine(
+                RunBossSlamShot(
+                    cameraOffset,
+                    targetZoom,
+                    zoomDuration,
+                    zoomHold,
+                    restoreHold,
+                    restoreDuration,
+                    slowEffect,
+                    shake
+                )
+            );
+
+        return true;
+    }
+
+
+    private IEnumerator RunBossSlamShot(
+        Vector2 offset,
+        float zoom,
+        float duration,
+        float hold,
+        float restoreHold,
+        float restoreDuration,
+        PixelHitEffect slow,
+        BossLandingFeedbackController.Settings shake)
+    {
+        bool restored = false;
+
+        try
+        {
+            // 현재 Impact 프레임에서
+            // Capture, Push, Dust, Wave 초기화를
+            // 먼저 완료하도록 한다.
+
+            yield return null;
+
+
+            if (slamAnchor == null ||
+                WorldRoot == null)
+            {
+                yield break;
+            }
+
+
+            Vector3 focus =
+                slamAnchor.localPosition;
+
+
+            // =============================================
+            // 기존 Pixel Camera 확대 기능 재사용
+            // =============================================
+
+            StartEventCameraShot(
+                slamAnchor,
+                offset,
+                zoom,
+                duration
+            );
+
+
+            float elapsed = 0f;
+
+
+            while (IsEventCameraShotPlaying)
+            {
+                if (slamAnchor == null ||
+                    WorldRoot == null)
+                {
+                    yield break;
+                }
+
+                elapsed +=
+                    Time.unscaledDeltaTime;
+
+
+                // 흔들림 위치 누적 방지
+
+                slamAnchor.localPosition =
+                    focus;
+
+
+                // 기존 화면 흔들림과 카메라 확대가
+                // Camera Transform을 동시에 수정하지 않도록
+                // 확대 기준점에만 흔들림을 적용한다.
+
+                if (shake.useLandingScreenShake &&
+                    shake.shakeStrength > 0f &&
+                    elapsed < shake.shakeDuration)
+                {
+                    float strength =
+                        shake.shakeStrength *
+                        (1f - elapsed / shake.shakeDuration);
+
+                    slamAnchor.position +=
+                        new Vector3(
+                            UnityEngine.Random.Range(
+                                -strength,
+                                strength
+                            ),
+                            UnityEngine.Random.Range(
+                                -strength,
+                                strength
+                            ),
+                            0f
+                        );
+                }
+
+                yield return null;
+            }
+
+
+            if (slamAnchor == null ||
+                WorldRoot == null)
+            {
+                yield break;
+            }
+
+
+            // 흔들림 이후 정확한 중심점 복구
+
+            if (slamAnchor.localPosition != focus)
+            {
+                slamAnchor.localPosition =
+                    focus;
+
+                StartEventCameraShot(
+                    slamAnchor,
+                    offset,
+                    zoom,
+                    0f
+                );
+            }
+
+
+            // 기존 보스 공격 확대 후 대기
+
+            if (hold > 0f)
+            {
+                yield return new WaitForSecondsRealtime(
+                    hold
+                );
+            }
+
+
+            // 전체 슬로우 종료까지 확대 유지
+
+            while (slow != null &&
+                   slow.IsBossSlowPlaying)
+            {
+                yield return null;
+            }
+
+
+            // 복귀 전 여운
+
+            if (restoreHold > 0f)
+            {
+                yield return new WaitForSecondsRealtime(
+                    restoreHold
+                );
+            }
+
+
+            if (slamAnchor == null)
+            {
+                yield break;
+            }
+
+
+            // =============================================
+            // 기존 Boss Attack Camera Restore 방식
+            // =============================================
+
+            // 원래 카메라 위치는 고정 월드 좌표이므로
+            // WorldRoot 확대 배율의 영향을 제거한다.
+
+            slamAnchor.SetParent(
+                null,
+                true
+            );
+
+            slamAnchor.position =
+                slamSavedPosition;
+
+
+            StartEventCameraShot(
+                slamAnchor,
+                Vector2.zero,
+                slamSavedScale,
+                restoreDuration
+            );
+
+
+            while (IsEventCameraShotPlaying)
+            {
+                yield return null;
+            }
+
+
+            restored = true;
+        }
+        finally
+        {
+            FinishBossSlamShot(restored);
+        }
+    }
+
+
+    // =====================================================
+    // Boss Slam Camera Cleanup
+    // =====================================================
+
+    private void FinishBossSlamShot(
+        bool restored)
+    {
+        if (!IsBossSlamCameraPlaying)
+        {
+            return;
+        }
+
+
+        IsBossSlamCameraPlaying = false;
+
+        bossSlamCameraRoutine = null;
+
+
+        // 연출 중단 시 기존 카메라 상태 즉시 복구
+
+        if (!restored &&
+            WorldRoot != null)
+        {
+            if (slamAnchor == null)
+            {
+                slamAnchor =
+                    new GameObject(
+                        "BossSlamRestore"
+                    ).transform;
+            }
+
+
+            slamAnchor.SetParent(
+                null,
+                true
+            );
+
+            slamAnchor.position =
+                slamSavedPosition;
+
+
+            StartEventCameraShot(
+                slamAnchor,
+                Vector2.zero,
+                slamSavedScale,
+                0f
+            );
+        }
+
+
+        SetManualCameraInputLocked(
+            slamSavedLock
+        );
+
+
+        if (slamAnchor != null)
+        {
+            Destroy(
+                slamAnchor.gameObject
+            );
+        }
+
+        slamAnchor = null;
+    }
+
+
+    private void StopBossSlamCamera()
+    {
+        if (bossSlamCameraRoutine != null)
+        {
+            StopCoroutine(
+                bossSlamCameraRoutine
+            );
+        }
+
+        FinishBossSlamShot(false);
+    }
+
     // <변경부분>
     // 최대 Zoom Out 기준 Scale을
     // 환경 연출 시스템에서 읽을 수 있게 한다.
@@ -435,6 +813,11 @@ public class PixelCameraController : MonoBehaviour
     // 느려진 Time.timeScale이 다음 상태까지 남지 않도록 복구한다.
     private void OnDisable()
     {
+        // 슬램 확대 도중 전투 종료 및 씬 전환 시 복구
+
+        StopBossSlamCamera();
+
+
         // <변경부분> Scene 전환 / Camera 비활성화 시
         // PC Click / Drag 입력 상태를 초기화한다.
         ResetPCDragState();
@@ -688,6 +1071,17 @@ public class PixelCameraController : MonoBehaviour
 
             return;
         }
+
+        // <변경부분>
+        // 슬램 연출 중 외부 Event Camera Shot이 시작되면
+        // 기존 슬램 카메라 상태를 먼저 정리한다.
+
+        if (IsBossSlamCameraPlaying &&
+            targetTransform != slamAnchor)
+        {
+            StopBossSlamCamera();
+        }
+
 
         // <변경부분>
         // 이전 CameraShot이 아직 진행 중이었다면

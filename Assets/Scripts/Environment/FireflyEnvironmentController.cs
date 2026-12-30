@@ -82,6 +82,17 @@ public class FireflyEnvironmentController : MonoBehaviour
     private PixelCameraController pixelCameraController;
 
 
+    [Header("Battle Board")]
+
+    [Tooltip("전투 씬의 BoardManager를 연결한다. 이벤트 씬은 비워도 된다.")]
+    [SerializeField]
+    private BoardManager fireflyBoardManager;
+
+
+    // 최소 활성 반딧불 보충 검사 시간
+    private float nextMinimumFireflyCheckTime;
+
+
     [Header("Fireflies")]
 
     [SerializeField]
@@ -438,6 +449,20 @@ public class FireflyEnvironmentController : MonoBehaviour
         EnsureRuntimeStates();
 
 
+        // <변경부분>
+        // 환경 프로필 변경 및 재초기화 시
+        // 이전 반딧불 위치가 새로운 배치를 방해하지 않도록 한다.
+
+        foreach (FireflyRuntimeState previousState in runtimeStates)
+        {
+            if (previousState != null)
+            {
+                previousState.visibilityState =
+                    VisibilityState.Hidden;
+            }
+        }
+
+
         for (int i = 0;
              i < fireflies.Length;
              i++)
@@ -468,12 +493,13 @@ public class FireflyEnvironmentController : MonoBehaviour
                 currentSettings.startVisibleChance;
 
 
-            if (startsVisible)
-            {
-                PlaceInsideCameraView(
-                    unit
-                );
+            // <변경부분>
+            // 최초 등장 확률과 안전한 배치 성공 여부를
+            // 모두 만족해야 실제 화면에 표시한다.
 
+            if (startsVisible &&
+                TryPlaceInsideCameraView(unit))
+            {
                 state.visibilityState =
                     VisibilityState.Visible;
 
@@ -494,11 +520,19 @@ public class FireflyEnvironmentController : MonoBehaviour
                 state.visibilityState =
                     VisibilityState.Hidden;
 
+
+                // <변경부분>
+                // 등장 예정이었지만 자리가 부족했던 경우
+                // 짧은 대기 후 다시 배치를 시도한다.
+
                 state.stateTimer =
-                    RandomRangeSafe(
-                        0f,
-                        currentSettings.hiddenDurationMax
-                    );
+                    startsVisible
+                        ? Random.Range(0.3f, 0.8f)
+                        : RandomRangeSafe(
+                            0f,
+                            currentSettings.hiddenDurationMax
+                        );
+
 
                 ApplyVisibility(
                     unit,
@@ -508,8 +542,6 @@ public class FireflyEnvironmentController : MonoBehaviour
             }
         }
     }
-
-
     private void ApplyEditorPreview()
     {
         if (currentSettings == null ||
@@ -582,6 +614,13 @@ public class FireflyEnvironmentController : MonoBehaviour
         UpdateExternalAvoidanceLightCache();
 
 
+        // <변경부분>
+        // 전투 중 활성 반딧불 수가 부족하면
+        // 숨겨진 반딧불의 재등장 대기 시간을 단축한다.
+
+        MaintainMinimumVisibleFireflies();
+
+
         for (int i = 0;
              i < fireflies.Length;
              i++)
@@ -607,6 +646,200 @@ public class FireflyEnvironmentController : MonoBehaviour
                 deltaTime
             );
         }
+    }
+
+
+    // =====================================================
+    // Minimum Visible Fireflies
+    // =====================================================
+
+    private void MaintainMinimumVisibleFireflies()
+    {
+        if (currentSettings == null ||
+            !currentSettings.useBattleBoardSpawn ||
+            fireflyBoardManager == null ||
+            !fireflyBoardManager.isActiveAndEnabled ||
+            fireflies == null ||
+            runtimeStates == null ||
+            currentSettings.minimumVisibleFireflies <= 0)
+        {
+            return;
+        }
+
+
+        // 매 프레임 검사하지 않도록 제한
+
+        if (Time.time < nextMinimumFireflyCheckTime)
+        {
+            return;
+        }
+
+        nextMinimumFireflyCheckTime =
+            Time.time + 0.35f;
+
+
+        int minimumCount =
+            Mathf.Min(
+                currentSettings.minimumVisibleFireflies,
+                fireflies.Length
+            );
+
+        int activeCount = 0;
+
+        FireflyRuntimeState nextHiddenState = null;
+
+
+        for (int i = 0;
+             i < fireflies.Length;
+             i++)
+        {
+            FireflyEnvironmentUnit unit =
+                fireflies[i];
+
+            FireflyRuntimeState state =
+                runtimeStates[i];
+
+            if (unit == null ||
+                unit.root == null ||
+                !unit.root.gameObject.activeInHierarchy ||
+                state == null)
+            {
+                continue;
+            }
+
+
+            if (state.visibilityState ==
+                    VisibilityState.Visible ||
+                state.visibilityState ==
+                    VisibilityState.FadeIn)
+            {
+                activeCount++;
+            }
+            else if (state.visibilityState ==
+                     VisibilityState.Hidden)
+            {
+                if (nextHiddenState == null ||
+                    state.stateTimer <
+                    nextHiddenState.stateTimer)
+                {
+                    nextHiddenState = state;
+                }
+            }
+        }
+
+
+        if (activeCount >= minimumCount ||
+            nextHiddenState == null)
+        {
+            return;
+        }
+
+
+        // 한꺼번에 등장하는 현상을 방지하기 위해
+        // 한 번에 한 마리씩만 재등장 대기를 단축한다.
+
+        nextHiddenState.stateTimer =
+            Mathf.Min(
+                nextHiddenState.stateTimer,
+                Random.Range(0.05f, 0.2f)
+            );
+    }
+
+
+    // =====================================================
+    // Battle Board Random Spawn Position
+    // =====================================================
+
+    private bool TryGetBattleBoardSpawnPosition(
+        float worldZ,
+        out Vector3 spawnPosition)
+    {
+        spawnPosition = Vector3.zero;
+
+
+        if (fireflyBoardManager == null ||
+            !fireflyBoardManager.isActiveAndEnabled ||
+            fireflyBoardManager.Width <= 0 ||
+            fireflyBoardManager.Height <= 0)
+        {
+            return false;
+        }
+
+
+        // 실제 생성된 전투 타일 중 하나를 선택한다.
+
+        int x =
+            Random.Range(
+                0,
+                fireflyBoardManager.Width
+            );
+
+        int y =
+            Random.Range(
+                0,
+                fireflyBoardManager.Height
+            );
+
+
+        Tile tile =
+            fireflyBoardManager.GetTile(x, y);
+
+        if (tile == null ||
+            !tile.gameObject.activeInHierarchy)
+        {
+            return false;
+        }
+
+
+        // 아이소메트릭 마름모 내부의 랜덤 위치 계산
+        // 타일 외곽에서 조금 안쪽까지만 생성한다.
+
+        float u =
+            Random.Range(-0.85f, 0.85f);
+
+        float v =
+            Random.Range(-0.85f, 0.85f);
+
+
+        float offsetX =
+            (u - v) *
+            0.5f *
+            fireflyBoardManager.TileWidthHalf;
+
+        float offsetY =
+            (u + v) *
+            0.5f *
+            fireflyBoardManager.TileHeightHalf;
+
+
+        Vector3 offset =
+            new Vector3(
+                offsetX,
+                offsetY,
+                0f
+            );
+
+
+        // WorldRoot 확대 및 축소 배율 반영
+
+        Transform tileParent =
+            tile.transform.parent;
+
+        if (tileParent != null)
+        {
+            offset =
+                tileParent.TransformVector(offset);
+        }
+
+
+        spawnPosition =
+            tile.transform.position + offset;
+
+        spawnPosition.z =
+            worldZ;
+
+
+        return true;
     }
 
 
@@ -771,9 +1004,31 @@ public class FireflyEnvironmentController : MonoBehaviour
         FireflyEnvironmentUnit unit,
         FireflyRuntimeState state)
     {
-        PlaceInsideCameraView(
-            unit
-        );
+        // <변경부분>
+        // 다른 반딧불과 외부 광원을 피해
+        // 안전한 재등장 위치를 탐색한다.
+
+        if (!TryPlaceInsideCameraView(unit))
+        {
+            // 적절한 위치가 없다면 강제로 생성하지 않는다.
+
+            state.visibilityState =
+                VisibilityState.Hidden;
+
+            state.stateTimer =
+                Random.Range(
+                    0.3f,
+                    0.8f
+                );
+
+            ApplyVisibility(
+                unit,
+                state,
+                0f
+            );
+
+            return;
+        }
 
 
         ResetMovementState(
@@ -1844,15 +2099,24 @@ public class FireflyEnvironmentController : MonoBehaviour
     }
 
 
-    private void PlaceInsideCameraView(
-     FireflyEnvironmentUnit unit)
+    // <변경부분>
+    // 최대 Zoom Out 영역에서 다른 반딧불과
+    // 외부 광원을 피할 수 있는 생성 위치를 탐색한다.
+    //
+    // 성공 시 true
+    // 실패 시 false
+
+    private bool TryPlaceInsideCameraView(
+        FireflyEnvironmentUnit unit)
     {
         if (unit == null ||
             unit.root == null ||
             targetCamera == null ||
-            currentSettings == null)
+            currentSettings == null ||
+            targetCamera.orthographicSize <= 0f ||
+            targetCamera.aspect <= 0f)
         {
-            return;
+            return false;
         }
 
 
@@ -1868,131 +2132,199 @@ public class FireflyEnvironmentController : MonoBehaviour
             unit.root.position.z;
 
 
-        // <변경부분>
-        // 현재 확대된 Camera 화면이 아니라
-        // 최대 Zoom Out 전체 월드 영역을 Spawn 범위로 사용한다.
-        if (TryGetMaxZoomOutWorldArea(
+        // 최대 Zoom Out 기준 전체 월드 영역
+
+        if (!TryGetMaxZoomOutWorldArea(
                 out Vector2 areaMin,
                 out Vector2 areaMax,
-                out Vector2 areaCenter) ==
-            false)
+                out _))
         {
-            return;
+            return false;
         }
 
 
-        float areaWidth =
-            areaMax.x -
-            areaMin.x;
+        Vector2 inset =
+            (areaMax - areaMin) * padding;
 
-        float areaHeight =
-            areaMax.y -
-            areaMin.y;
+        areaMin += inset;
+        areaMax -= inset;
 
 
-        float spawnMinX =
-            areaMin.x +
-            areaWidth *
-            padding;
+        // =============================================
+        // Spawn Settings
+        // =============================================
 
-        float spawnMaxX =
-            areaMax.x -
-            areaWidth *
-            padding;
-
-        float spawnMinY =
-            areaMin.y +
-            areaHeight *
-            padding;
-
-        float spawnMaxY =
-            areaMax.y -
-            areaHeight *
-            padding;
+        int maximumSpawnAttempts =
+            Mathf.Clamp(
+                currentSettings.maximumSpawnAttempts,
+                4,
+                64
+            );
 
 
-        // 반딧불 재등장 위치를 찾을 최대 시도 횟수.
-        //
-        // 외부 광원이 화면 대부분을 덮는 극단적인 상황에서도
-        // 무한 반복하지 않도록 횟수를 제한한다.
-        const int maximumSpawnAttempts =
-            16;
+        bool hasBattleBoard =
+            currentSettings.useBattleBoardSpawn &&
+            fireflyBoardManager != null &&
+            fireflyBoardManager.isActiveAndEnabled &&
+            fireflyBoardManager.Width > 0 &&
+            fireflyBoardManager.Height > 0;
 
 
-        Vector3 bestPosition =
-            unit.root.position;
+        // 한 번의 생성 요청마다 우선 생성 영역을 결정한다.
 
-        float bestClearance =
-            float.NegativeInfinity;
+        bool preferBattleBoard =
+            hasBattleBoard &&
+            Random.value <
+            Mathf.Clamp01(
+                currentSettings.battleBoardSpawnChance
+            );
 
+
+        // 전투 영역 우선 등장 시
+        // 전체 탐색 횟수의 75%를 전투 타일에 사용한다.
+
+        int boardAttempts =
+            preferBattleBoard
+                ? Mathf.FloorToInt(
+                    maximumSpawnAttempts * 0.75f
+                )
+                : 0;
+
+
+        int boardRelaxStart =
+            boardAttempts * 2 / 3;
+
+        int worldRelaxStart =
+            boardAttempts +
+            (maximumSpawnAttempts - boardAttempts) / 2;
+
+
+        // =============================================
+        // Candidate Search
+        // =============================================
 
         for (int attemptIndex = 0;
              attemptIndex < maximumSpawnAttempts;
              attemptIndex++)
         {
-            // <변경부분>
-            // 현재 Camera Viewport 좌표가 아니라
-            // 최대 Zoom Out 전체 월드 범위에서 직접 후보를 뽑는다.
-            Vector3 candidatePosition =
-                new Vector3(
-                    Random.Range(
-                        spawnMinX,
-                        spawnMaxX
-                    ),
+            Vector3 candidatePosition;
 
-                    Random.Range(
-                        spawnMinY,
-                        spawnMaxY
-                    ),
-
-                    worldZ
-                );
+            bool useBoardCandidate =
+                preferBattleBoard &&
+                attemptIndex < boardAttempts;
 
 
-            // 현재 후보 위치가
-            // 가장 가까운 외부 광원의 생성 금지 범위로부터
-            // 얼마나 여유가 있는지 계산한다.
-            //
-            // 0 이상:
-            // 외부 광원 회피 범위 밖의 안전한 위치.
-            //
-            // 0 미만:
-            // 외부 광원 회피 범위 안쪽.
-            float clearance =
-                GetExternalLightSpawnClearance(
+            if (useBoardCandidate)
+            {
+                if (!TryGetBattleBoardSpawnPosition(
+                        worldZ,
+                        out candidatePosition))
+                {
+                    // 전투 타일이 아직 준비되지 않았거나
+                    // 유효한 타일을 가져오지 못한 경우
+                    // 전체 월드 영역으로 전환한다.
+
+                    preferBattleBoard = false;
+
+                    worldRelaxStart =
+                        maximumSpawnAttempts / 2;
+
+                    continue;
+                }
+
+
+                // 화면 생성 영역 밖으로 벗어난 타일 제외
+
+                if (candidatePosition.x < areaMin.x ||
+                    candidatePosition.x > areaMax.x ||
+                    candidatePosition.y < areaMin.y ||
+                    candidatePosition.y > areaMax.y)
+                {
+                    continue;
+                }
+            }
+            else
+            {
+                // 기존 배경 전체 영역 생성 방식
+
+                candidatePosition =
+                    new Vector3(
+                        Random.Range(
+                            areaMin.x,
+                            areaMax.x
+                        ),
+
+                        Random.Range(
+                            areaMin.y,
+                            areaMax.y
+                        ),
+
+                        worldZ
+                    );
+            }
+
+
+            // =========================================
+            // 반딧불 사이 최소 거리 검사
+            // =========================================
+
+            float fireflyClearance =
+                GetFireflySpawnClearance(
+                    unit,
                     candidatePosition
                 );
 
 
-            // 안전한 후보를 찾았다면
-            // 더 이상 탐색하지 않고 즉시 해당 위치를 사용한다.
-            if (clearance >= 0f)
-            {
-                unit.root.position =
-                    candidatePosition;
+            // 반딧불 간 최소 거리는 완화하지 않는다.
 
-                return;
+            if (fireflyClearance < 0f)
+            {
+                continue;
             }
 
 
-            // 모든 후보가 외부 광원과 겹치는 상황에 대비하여
-            // 그중 가장 덜 겹치는 위치를 fallback으로 기억한다.
-            if (clearance >
-                bestClearance)
-            {
-                bestClearance =
-                    clearance;
+            // =========================================
+            // 외부 조명 생성 제한 검사
+            // =========================================
 
-                bestPosition =
-                    candidatePosition;
+            bool allowLightEdge =
+                hasBattleBoard &&
+                currentSettings.allowLightEdgeSpawn &&
+                (
+                    useBoardCandidate
+                        ? attemptIndex >= boardRelaxStart
+                        : attemptIndex >= worldRelaxStart
+                );
+
+
+            float externalLightClearance =
+                GetExternalLightSpawnClearance(
+                    candidatePosition,
+                    allowLightEdge
+                );
+
+
+            if (externalLightClearance < 0f)
+            {
+                continue;
             }
+
+
+            // =========================================
+            // 생성 위치 확정
+            // =========================================
+
+            unit.root.position =
+                candidatePosition;
+
+            return true;
         }
 
 
-        // 최대 횟수 안에 완전히 안전한 위치를 찾지 못했다면
-        // 외부 광원으로부터 가장 여유가 컸던 후보를 사용한다.
-        unit.root.position =
-            bestPosition;
+        // 적절한 위치가 없다면 숨김 유지
+        // 기존 재시도 시스템을 사용한다.
+
+        return false;
     }
 
 
@@ -2151,7 +2483,8 @@ public class FireflyEnvironmentController : MonoBehaviour
     // 회피할 외부 광원이 없다면 PositiveInfinity를 반환하여
     // 기존처럼 첫 랜덤 위치를 바로 사용할 수 있게 한다.
     private float GetExternalLightSpawnClearance(
-        Vector3 candidatePosition)
+        Vector3 candidatePosition,
+        bool allowLightEdge = false)
     {
         if (currentSettings == null ||
             currentSettings.useExternalLightAvoidance ==
@@ -2219,11 +2552,35 @@ public class FireflyEnvironmentController : MonoBehaviour
                 radiusMultiplier;
 
 
-            // 이동 중 회피하는 기존 범위보다
-            // Spawn Padding만큼 더 떨어진 곳에서 등장하도록 한다.
+            // <변경부분>
+            // 기본적으로 기존 광원 회피 거리와
+            // Spawn Padding을 모두 유지한다.
+
             float spawnExclusionRadius =
                 avoidanceRadius +
                 spawnPadding;
+
+
+            // 안전한 위치가 부족할 경우에만
+            // 조명 외곽에서의 생성을 허용한다.
+
+            if (allowLightEdge)
+            {
+                float edgeRatio =
+                    Mathf.Clamp(
+                        currentSettings.lightEdgeRadiusRatio,
+                        0.1f,
+                        1f
+                    );
+
+
+                // 추가 생성 여백을 제거하고
+                // 기존 회피 반경의 일부만 생성 금지 영역으로 유지한다.
+
+                spawnExclusionRadius =
+                    avoidanceRadius *
+                    edgeRatio;
+            }
 
 
             if (spawnExclusionRadius <=

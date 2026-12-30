@@ -283,6 +283,123 @@ public partial class BattleManager
     // 소환 그룹 초기화
     // =====================================================
 
+    // =====================================================
+    // 연출용 개별 기물 소환
+    // =====================================================
+
+    internal bool SpawnPlannedBossPiece(
+        BossBattleController boss,
+        PieceData data,
+        Vector2Int position)
+    {
+        if (isBattleEnded ||
+            !isActiveAndEnabled ||
+            boss == null ||
+            !boss.IsInitialized ||
+            attackChanceBoss != boss ||
+            !boss.IsAttackChanceReturning ||
+            !isAttackChanceSequenceLocked ||
+            data == null ||
+            pieceManager == null ||
+            boardManager == null ||
+            !pieceManager.IsGridReadyFor(boardManager) ||
+            boardManager.GetTile(
+                position.x,
+                position.y
+            ) == null ||
+            boss.IsBossOccupied(position) ||
+            !pieceManager.IsEmpty(
+                position.x,
+                position.y
+            ) ||
+            pieceManager.GetBossSummonCapacity() <= 0)
+        {
+            return false;
+        }
+
+
+        Piece spawned =
+            pieceManager.SpawnPieceFromData(
+                data,
+                PieceTeam.Enemy,
+                position.x,
+                position.y,
+                data.canMove
+            );
+
+        if (spawned == null)
+        {
+            return false;
+        }
+
+        bossSummonedPieces.Add(spawned);
+
+
+        // <변경부분>
+        // 진행 중인 타일 웨이브에 새 기물을 등록한다.
+        // Born 및 FadeIn 이전에 처리한다.
+
+        if (boss.SummonTileImpactWave != null)
+        {
+            boss.SummonTileImpactWave
+                .RegisterSpawnedPieceDuringWave(
+                    spawned
+                );
+        }
+
+
+        // <변경부분>
+        // 구체 착지로 생성된 소환 기물 등록
+
+        RegisterBossReturnPiece(spawned);
+
+
+        RefreshTypeIconVisuals();
+
+        PlayBossSummonAppearance(spawned);
+
+        Debug.Log(
+            $"[BossSummon] 구체 착지 소환 | {position}",
+            this
+        );
+
+        return true;
+    }
+
+
+    internal bool IsBossSummonAppearancePlaying
+    {
+        get
+        {
+            if (summonFades.Count > 0)
+            {
+                return true;
+            }
+
+            foreach (Piece piece in bossSummonedPieces)
+            {
+                if (piece == null ||
+                    !piece.isActiveAndEnabled)
+                {
+                    continue;
+                }
+
+                var animator =
+                    piece.GetComponentInChildren<
+                        PieceSpineAnimationController>();
+
+                if (animator != null &&
+                    animator.IsSummonBornPlaying)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+
     internal void ClearBossSummonGroup()
     {
         // <변경부분>
@@ -292,6 +409,13 @@ public partial class BattleManager
         ClearBossSummonFades();
 
         bossSummonedPieces.Clear();
+
+
+        // <변경부분>
+        // 보스 제거 및 소환 그룹 초기화 시
+        // 자동 복귀 상태도 함께 정리한다.
+
+        ResetBossReturnFlow();
     }
 
 
@@ -301,13 +425,27 @@ public partial class BattleManager
 
     internal bool TrySummonBossPieces(
         BossBattleController boss,
-        BossSummonData data)
+        BossSummonData data,
+        System.Action<PieceData, Vector2Int, Tile>
+            onPlanned = null)
     {
+        // <변경부분>
+        // 현재 실행 중인 보스 패턴만
+        // 전투 행동 잠금 상태에서 소환 계획 생성 허용
+
+        bool isPatternSummon =
+            onPlanned != null &&
+            boss != null &&
+            attackChanceBoss == boss &&
+            boss.IsAttackChanceReturning &&
+            isAttackChanceSequenceLocked;
+
         if (!Application.isPlaying ||
             !isActiveAndEnabled ||
             !IsBossBattleStage ||
             isBattleEnded ||
-            isActionAnimating ||
+            (isActionAnimating && !isPatternSummon) ||
+            (onPlanned != null && !isPatternSummon) ||
             isResolvingTurnEnd ||
             isResolvingBossSlamCapture ||
             isBattleIntroActive ||
@@ -339,6 +477,12 @@ public partial class BattleManager
 
             return false;
         }
+
+
+        // <변경부분>
+        // 새로운 보스 소환 사이클 초기화
+
+        ResetBossReturnFlow();
 
 
         // -------------------------------------------------
@@ -620,6 +764,42 @@ public partial class BattleManager
 
 
         // -------------------------------------------------
+        // <변경부분>
+        // 전용 연출을 사용하는 보스는
+        // 기물과 소환 위치만 먼저 전달한다.
+        // -------------------------------------------------
+
+        if (onPlanned != null)
+        {
+            for (int i = 0; i < summonPlan.Count; i++)
+            {
+                Vector2Int position =
+                    plannedPositions[i].Value;
+
+                Tile tile =
+                    boardManager.GetTile(
+                        position.x,
+                        position.y
+                    );
+
+                onPlanned.Invoke(
+                    summonPlan[i],
+                    position,
+                    tile
+                );
+            }
+
+            Debug.Log(
+                $"[BossSummon] 연출용 소환 계획 완료 | " +
+                $"{summonPlan.Count}개",
+                this
+            );
+
+            return true;
+        }
+
+
+        // -------------------------------------------------
         // 실제 소환 실행
         // -------------------------------------------------
 
@@ -653,6 +833,24 @@ public partial class BattleManager
             }
 
             bossSummonedPieces.Add(spawnedPiece);
+
+
+            // <변경부분>
+            // 일반 소환에서도 웨이브 진행 상태를 반영한다.
+
+            if (boss.SummonTileImpactWave != null)
+            {
+                boss.SummonTileImpactWave
+                    .RegisterSpawnedPieceDuringWave(
+                        spawnedPiece
+                    );
+            }
+
+
+            // <변경부분>
+            // 일반 소환 기물 등록
+
+            RegisterBossReturnPiece(spawnedPiece);
         }
 
 

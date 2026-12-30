@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossSummonData
   fixedPieces:
   - {fileID: 11400000, guid: 0220a97f1deaf484eacb643035eacde8, type: 2}
-  randomCount: 5
+  randomCount: 1
   randomPieces:
   - pieceData: {fileID: 11400000, guid: 74106c07bbc440343a2dab513da44ddf, type: 2}
     weight: 40
@@ -36,13 +36,13 @@ MonoBehaviour:
   - mode: 1
     position: {x: 2, y: 5}
   randomPositions:
-  - mode: 1
+  - mode: 0
     position: {x: 0, y: 4}
-  - mode: 1
+  - mode: 0
     position: {x: 2, y: 4}
-  - mode: 1
+  - mode: 0
     position: {x: 4, y: 4}
-  - mode: 1
+  - mode: 0
     position: {x: 1, y: 5}
-  - mode: 1
+  - mode: 0
     position: {x: 3, y: 5}

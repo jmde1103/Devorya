@@ -88,8 +88,17 @@ public abstract class BoardTilePickerEditor : Editor
             );
 
         Vector2Int size =
-            sizeField?.vector2IntValue
-            ?? Vector2Int.one;
+           sizeField?.vector2IntValue
+           ?? Vector2Int.one;
+
+
+        // <변경부분>
+        // BossBattleData의 실제 보스 점유 크기 사용
+
+        if (owner is BossBattleData bossData)
+        {
+            size = bossData.occupancySize;
+        }
 
 
         // Slam Controller는 연결된
@@ -203,6 +212,19 @@ public abstract class BoardTilePickerEditor : Editor
             aspect
         );
     }
+}
+
+
+// =====================================================
+// 보스 자동 복귀 타일 선택
+// =====================================================
+
+[CustomEditor(typeof(BossBattleData))]
+public class BossBattleDataPickerEditor
+    : BoardTilePickerEditor
+{
+    protected override string TileField =>
+        "returnBoardTile";
 }
 
 

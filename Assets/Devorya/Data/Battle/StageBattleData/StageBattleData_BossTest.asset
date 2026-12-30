@@ -19,9 +19,9 @@ MonoBehaviour:
   initialTypeIconDisplayMode: 0
   hideBattleUIOnStart: 0
   startAnnouncementType: 0
-  backgroundMapData: {fileID: 11400000, guid: 52d7ad28d7271024ea9ecfda25e639b2, type: 2}
-  forceEndTimerOnStart: 0
-  forcedEndTimerTick: 18
+  backgroundMapData: {fileID: 11400000, guid: 922f0a17035f5af4b8aa0e08eb1a39e8, type: 2}
+  forceEndTimerOnStart: 1
+  forcedEndTimerTick: 3
   freezeEndTimerDuringBattle: 1
   endTimerExitMode: 0
   checkerTileTypeA: 4

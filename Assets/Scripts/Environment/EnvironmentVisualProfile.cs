@@ -256,6 +256,52 @@ public class EnvironmentFireflySettings
         1f;
 
 
+    // =============================================
+    // Battle Board Spawn
+    // =============================================
+
+    [Header("Battle Board Spawn")]
+
+    [Tooltip("전투 타일 영역을 우선 생성 후보로 사용")]
+    public bool useBattleBoardSpawn =
+        true;
+
+
+    [Tooltip("전투 타일 영역을 우선 탐색할 확률")]
+    [Range(0f, 1f)]
+    public float battleBoardSpawnChance =
+        0.45f;
+
+
+    [Tooltip("전투 중 유지할 활성 반딧불 최소 목표 수")]
+    [Min(0)]
+    public int minimumVisibleFireflies =
+        3;
+
+
+    // =============================================
+    // Spawn Search
+    // =============================================
+
+    [Header("Spawn Search")]
+
+    [Tooltip("반딧불 한 마리당 최대 생성 위치 탐색 횟수")]
+    [Range(4, 64)]
+    public int maximumSpawnAttempts =
+        32;
+
+
+    [Tooltip("안전한 위치가 부족하면 조명 외곽 생성 허용")]
+    public bool allowLightEdgeSpawn =
+        true;
+
+
+    [Tooltip("조명 외곽 생성 시 유지할 최소 회피 반경 비율")]
+    [Range(0.1f, 1f)]
+    public float lightEdgeRadiusRatio =
+        0.65f;
+
+
     [Header("Visibility Cycle")]
 
     [Min(0f)]
